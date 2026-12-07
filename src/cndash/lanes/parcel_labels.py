@@ -86,8 +86,24 @@ def read_parcel_labels(path):
     return pd.read_csv(path, sep="\t")
 
 
-def fetch_template(data_dir):
-    """Fetch (or reuse the cached) ICBM152 2009 T1 template; return its path."""
-    from nilearn.datasets import fetch_icbm152_2009
+TEMPLATE_NAME = "tpl-MNI152NLin2009cAsym_res-01_T1w.nii.gz"
 
-    return Path(fetch_icbm152_2009(data_dir=str(data_dir))["t1"])
+
+def fetch_template(data_dir):
+    """Fetch (or reuse the cached) 1 mm MNI152NLin2009cAsym T1 (TemplateFlow); return its path.
+
+    TemplateFlow reads TEMPLATEFLOW_HOME when imported, so it is set to `data_dir` first.
+    """
+    import os
+
+    data_dir = Path(data_dir).resolve()
+    data_dir.mkdir(parents=True, exist_ok=True)
+    os.environ["TEMPLATEFLOW_HOME"] = str(data_dir)
+    from templateflow import api
+
+    path = api.get("MNI152NLin2009cAsym", resolution=1, desc=None, suffix="T1w",
+                   extension=".nii.gz")
+    path = Path(path[0] if isinstance(path, list) else path)
+    if path.name != TEMPLATE_NAME:
+        raise ValueError(f"TemplateFlow returned {path.name}, expected {TEMPLATE_NAME}")
+    return path

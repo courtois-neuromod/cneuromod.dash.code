@@ -51,8 +51,10 @@ def identity(run, run_id):
 
 
 def template_t1(template_dir):
-    """The ICBM152 T1 left by `fetch-template`, or None (never downloads)."""
-    found = sorted(Path(template_dir).rglob("mni_icbm152_t1_tal_nlin_sym_09a.nii*"))
+    """The MNI152NLin2009cAsym T1 left by `fetch-template`, or None (never downloads)."""
+    from cndash.lanes.parcel_labels import TEMPLATE_NAME
+
+    found = sorted(Path(template_dir).rglob(TEMPLATE_NAME))
     return found[0] if found else None
 
 

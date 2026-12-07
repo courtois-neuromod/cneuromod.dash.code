@@ -68,7 +68,7 @@ gradient, set only on words whose fill changed): `wordTimes` reads the event's `
 `0.6.0`) or, without them, shares the sentence time out by word length; `spokenAt` is a
 function of t only, like `flashAt`. An `annotations` checkbox in the lane header turns them off.
 The brain lane has two views, switched by a `surface | volume` control and the `view` hash key:
-the fsaverage5 montage (`surf_*.png`, brainsprite's single-panel `view: "sagittal"` on a one-slice
+the fsaverage montage (`surf_*.png`, mesh and dpi from the dataset's `bundle.surface`, brainsprite's single-panel `view: "sagittal"` on a one-slice
 sprite) and the three-panel volume. `config.brain.default_view` is `"surface"`; an atlas without
 a `surface` block offers the volume only. Each view has its own parcel painter and viewer, made on
 first use; only the view on screen is painted. A parcel with a null `surface.centers` entry

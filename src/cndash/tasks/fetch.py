@@ -226,14 +226,13 @@ def fetch_parcel_labels(c):
 @task
 def fetch_template(c):
     """
-    Download the ICBM152 2009 T1 template (nilearn) into files.template_t1.
+    Download the 1 mm MNI152NLin2009cAsym T1 (TemplateFlow) into files.template_t1.
 
-    The symmetric 09a template, used only as the atlas background under an asymmetric 09c
-    parcellation: a cosmetic mismatch. No-op if cached.
+    The atlas background, in the space of the 09c asymmetric parcellation. No-op if cached.
     """
-    from cndash.lanes.parcel_labels import fetch_template as fetch_icbm152
+    from cndash.lanes.parcel_labels import fetch_template as fetch_mni
 
-    print(f"📥 template T1: {fetch_icbm152(common.asset_path(c, 'template_t1'))}")
+    print(f"📥 template T1: {fetch_mni(common.asset_path(c, 'template_t1'))}")
 
 
 @task(help={
