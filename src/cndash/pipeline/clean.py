@@ -63,7 +63,8 @@ def clean_video(bundle, segments=None):
 
 
 def clean_events(bundle, segments=None):
-    names = ("events.json", "gaze_model.json", "gaze_model.bin")
+    names = ("events.json", "gaze_model.json", "gaze_model.bin", "audio_envelope.json",
+             "audio_envelope.bin")
     removed = 0
     for folder in _stim_dirs(bundle, segments):
         removed += _unlink(folder / name for name in names) > 0

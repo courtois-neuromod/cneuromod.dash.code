@@ -77,13 +77,14 @@ def settings_from_config(cfg, full_bundle, demo_dir, subjects, clips, dsegs=None
 
 
 def build_demo_stim(full_bundle, demo_dir, segment, clip, settings):
-    """stim/<segment>/{video.mp4, events.json, gaze_model.*, audio_envelope.*} of the demo."""
+    """stim/<segment>/{video.mp4, [events.json], [gaze_model.*], [audio_envelope.*]} of the demo."""
     source, out = stim_dir(full_bundle, segment), stim_dir(demo_dir, segment)
     out.mkdir(parents=True, exist_ok=True)
     encode_clip(source / "video.mp4", out / "video.mp4", clip.start_s, clip.duration_s,
                 clip.time_scale, settings.video)
-    events = json.loads((source / "events.json").read_text())
-    write_json(out / "events.json", clip_tracks(events, settings.event_tracks, clip))
+    if (source / "events.json").is_file():  # optional since format 0.7.0
+        events = json.loads((source / "events.json").read_text())
+        write_json(out / "events.json", clip_tracks(events, settings.event_tracks, clip))
     if (source / "gaze_model.json").is_file():
         facts = probe(out / "video.mp4")
         _build_gaze_model(source, out, clip, facts["fps"], facts["n_frames"])
@@ -157,7 +158,6 @@ def missing_inputs(full_bundle, subject, segment) -> list:
     """The full-bundle inputs a clip needs and that are absent: [(what, path)]."""
     needed = {
         "video": stim_dir(full_bundle, segment) / "video.mp4",
-        "events": stim_dir(full_bundle, segment) / "events.json",
         "brain": run_dir(full_bundle, subject, segment) / "brain.bin",
         "run meta": run_dir(full_bundle, subject, segment) / "meta.json",
         "atlas": source_atlas(full_bundle, subject) / "parcels.json",
@@ -174,14 +174,20 @@ def _report_missing(missing, subject, segment):
 
 
 def _start_of(clip_entry, settings, counts):
-    """The clip's start: the configured `start_s`, else proposed from its scenes track."""
+    """The clip's start: the configured `start_s`, else proposed from its scenes track.
+
+    A segment without events.json needs a configured `start_s`.
+    """
     segment = clip_entry["segment"]
     if segment not in counts.starts:
+        events_path = stim_dir(settings.full_bundle, segment) / "events.json"
         if "start_s" in clip_entry:
             counts.starts[segment] = float(clip_entry["start_s"])
+        elif not events_path.is_file():
+            raise ValueError(f"demo.clips: {segment} has no events.json to propose a start "
+                             "from; give it a start_s")
         else:
-            events = json.loads((stim_dir(settings.full_bundle, segment)
-                                 / "events.json").read_text())
+            events = json.loads(events_path.read_text())
             counts.starts[segment] = propose_start(events, settings.propose_after_s,
                                                    settings.clip_s)
     return counts.starts[segment]

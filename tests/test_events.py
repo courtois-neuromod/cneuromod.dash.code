@@ -54,3 +54,16 @@ def test_dataset_without_event_tracks_writes_no_events(tmp_path, capsys, monkeyp
     assert not (stim / "events.json").exists() and counts.present == 1
     out = capsys.readouterr().out
     assert "events skipped: no event tracks" in out and "gaze_model skipped" in out
+
+
+def test_clean_events_removes_every_run_events_output(tmp_path):
+    from cndash.pipeline.clean import clean_events
+
+    stim = tmp_path / "stim" / "life01"
+    stim.mkdir(parents=True)
+    names = ("video.mp4", "events.json", "gaze_model.json", "gaze_model.bin",
+             "audio_envelope.json", "audio_envelope.bin")
+    for name in names:
+        (stim / name).write_text("x")
+    assert clean_events(tmp_path, ["life01"]) == 1
+    assert sorted(p.name for p in stim.iterdir()) == ["video.mp4"]

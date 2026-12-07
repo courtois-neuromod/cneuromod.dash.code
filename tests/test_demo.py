@@ -262,3 +262,25 @@ def test_check_demo_reports_release_problems(demo, tmp_path, tamper, expected):
     else:
         cfg["time_scale"] = 4
     assert any(expected in problem for problem in check_demo(copy, cfg))
+
+
+@needs_ffmpeg
+def test_segment_without_events(tmp_path):
+    """Format 0.7.0: a dataset without annotations (movie10) still gets a demo."""
+    from cndash.bundle.fixture import FixtureAdapter
+
+    full = tmp_path / "full"
+    shutil.copytree(FIXTURE, full)
+    (full / "stim" / "s01e01a" / "events.json").unlink()
+    settings = settings_from_config(FIXTURE_DEMO, full, tmp_path / "demo", ["sub-01"],
+                                    [{"segment": "s01e01a", "start_s": 6.0}])
+    counts = build_demo(settings)
+    assert counts.built == 1
+    assert write_index(settings.demo_dir, kind="demo", time_scale=2,
+                       source_starts=counts.starts, adapter=FixtureAdapter) == []
+    assert not (settings.demo_dir / "stim" / "s01e01a" / "events.json").exists()
+    assert check_demo(settings.demo_dir, FIXTURE_DEMO) == []
+    unpinned = settings_from_config(FIXTURE_DEMO, full, tmp_path / "demo2", ["sub-01"],
+                                    [{"segment": "s01e01a"}])
+    with pytest.raises(ValueError, match="give it a start_s"):
+        build_demo(unpinned)

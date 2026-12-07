@@ -72,7 +72,7 @@ def clean_video(c, subject=None, group=None, segment=None, smoke=False):
 @task(help=STEP_HELP)
 def clean_events(c, subject=None, group=None, segment=None, smoke=False):
     """
-    Remove events.json and gaze_model.* for the selection's segments.
+    Remove events.json, gaze_model.* and audio_envelope.* for the selection's segments.
     """
     from cndash.pipeline.clean import clean_events as remove
 
