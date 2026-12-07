@@ -27,7 +27,7 @@ the fixture (`src/cndash/bundle/fixture_bundle/`, shipped with the package) in o
 
 ```
 index.json
-atlas/<atlas_id>/  bg.png  labels.png  parcels.json  [surf_bg.png  surf_labels.png]
+atlas/<atlas_id>/  bg.webp  labels.png  parcels.json  [surf_bg.png  surf_labels.png]
 stim/<segment>/    video.mp4  [events.json]  [gaze_model.bin  gaze_model.json]  [audio_envelope.bin  audio_envelope.json]
 <subject>/<run>/   brain.bin  meta.json  [physio.bin]  [gaze.bin]
 ```
@@ -62,14 +62,19 @@ its `meta.json` holds dataset commits and the clip window only, no file paths.
   `layout: "brainsprite"`. Layout is brainsprite's `_data_to_sprite`: `n_rows = ceil(sqrt(X))`,
   `n_cols = ceil(X / n_rows)`; the tile of slice `x` is `data[x, :, ::-1].T` (Y wide, Z high),
   placed row by row. PNG size is `n_cols * Y` by `n_rows * Z`.
-- `bg_sprite`: same fields for `bg.png`, which may be finer than the labels.
+- `bg_sprite`: same fields for the background picture, which may be finer than the labels.
+- `bg_file` (optional, since `0.8.0`; default `bg.png`): the background picture, a path relative
+  to the atlas directory. The pipeline writes `bg.webp`. A host that serves several bundles may
+  point it outside the bundle (e.g. `../../../../shared/templates/<hash>/bg.webp`) so that one
+  copy of a template serves all of them; the validator then resolves it on disk the same way.
 - `parcels`: array ordered by **column index** of `brain.bin`, each
   `{index, atlas_label, name, network, centroid_mni}`. `atlas_label` is the id in the source
   atlas and need not be contiguous.
 
 `labels.png` is RGBA with value `v = index + 1` (0 = background): `R = v & 255`, `G = v >> 8`,
 `B = 0`, `A = 255`. Nearest-neighbour only, never smoothed. Its values are exactly `0..n_parcels`.
-`bg.png` is a greyscale anatomical sprite.
+The background is a greyscale anatomical sprite, PNG or lossy WebP (the pipeline writes WebP
+at quality 85): only the anatomy may be lossy, never a label sprite.
 
 **Surface view (optional, since `0.5.0`).** `parcels.json` may hold a `surface` block, with two
 more files in the atlas directory:
@@ -84,6 +89,8 @@ more files in the atlas directory:
 - `centers`: one entry per parcel, by column index: `[y, z]`, a voxel inside the parcel (the
   pixel of its largest blob nearest that blob's centre of mass), or `null` when the parcel is not
   visible on the surface.
+- `bg_file` (optional, since `0.8.0`; default `surf_bg.png`): the shaded montage, a path relative
+  to the atlas directory, as `bg_file` above.
 
 `surf_labels.png` follows the `labels.png` encoding; its values lie within `0..n_parcels` (not
 every parcel needs to appear). `surf_bg.png` is the greyscale shaded montage, pixel-aligned with

@@ -100,7 +100,7 @@ def test_build_demo_atlas_rebuilds_the_background_and_copies_the_labels(tmp_path
     assert full["bg_sprite"]["nb_slice"] == {"X": 12, "Y": 10, "Z": 8}
     assert parcels["bg_sprite"]["nb_slice"] == {"X": 6, "Y": 5, "Z": 4}
     assert parcels["sprite"] == full["sprite"] and parcels["parcels"] == full["parcels"]
-    assert Image.open(demo / "bg.png").size == (
+    assert Image.open(demo / parcels["bg_file"]).size == (
         parcels["bg_sprite"]["n_cols"] * 5, parcels["bg_sprite"]["n_rows"] * 4)
 
 
@@ -108,7 +108,7 @@ def test_build_demo_atlas_without_sources_copies_the_directory(tmp_path):
     make_inputs(tmp_path)
     build(tmp_path)
     build_demo_atlas(tmp_path / "atlas", tmp_path / "copy", None, None, 2.0)
-    for name in ("labels.png", "bg.png", "parcels.json"):
+    for name in ("labels.png", "bg.webp", "parcels.json"):
         assert (tmp_path / "copy" / name).read_bytes() == (tmp_path / "atlas" / name).read_bytes()
 
 
@@ -116,13 +116,15 @@ def test_sprite_sizes_follow_layout(tmp_path):
     make_inputs(tmp_path)
     build(tmp_path)
     parcels = json.loads((tmp_path / "atlas" / "parcels.json").read_text())
-    for key, png in (("sprite", "labels.png"), ("bg_sprite", "bg.png")):
+    for key, png in (("sprite", "labels.png"), ("bg_sprite", "bg.webp")):
         sprite = parcels[key]
         nb = sprite["nb_slice"]
         assert (sprite["n_rows"], sprite["n_cols"]) == sprite_shape(nb["X"])
         size = Image.open(tmp_path / "atlas" / png).size
         assert size == (sprite["n_cols"] * nb["Y"], sprite["n_rows"] * nb["Z"])
-    assert Image.open(tmp_path / "atlas" / "bg.png").mode == "L"
+    # WebP has no greyscale mode: it decodes as RGB with three equal channels.
+    rgb = np.asarray(Image.open(tmp_path / "atlas" / "bg.webp").convert("RGB")).astype(int)
+    assert np.abs(rgb - rgb[..., :1]).max() <= 1
 
 
 def test_label_set_mismatch_raises(tmp_path):

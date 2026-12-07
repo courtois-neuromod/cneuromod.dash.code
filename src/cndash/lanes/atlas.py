@@ -1,4 +1,4 @@
-"""Build one atlas directory (labels.png, bg.png, parcels.json, surface pictures) from a dseg;
+"""Build one atlas directory (labels.png, bg.webp, parcels.json, surface pictures) from a dseg;
 its demo copy."""
 
 import json
@@ -19,6 +19,20 @@ from cndash.lanes.parcel_labels import read_parcel_labels
 
 BG_VOXEL_MM = 1.0
 BG_CLIP_PERCENTILE = 99.5
+# The anatomy may be lossy (q85: no visible loss at 1:1 or 2x, about 6x smaller than PNG); the
+# label sprites are decoded pixel by pixel and stay lossless PNG.
+BG_FILE = "bg.webp"
+BG_WEBP_QUALITY = 85
+
+
+def write_background(bg, atlas_dir):
+    """Write the volume background sprite of `bg` (uint8) into atlas_dir; return its file name
+    (the parcels.json `bg_file`). Drops a `bg.png` left by a build before format 0.8.0."""
+    with atomic_output(atlas_dir / BG_FILE) as tmp:
+        Image.fromarray(volume_to_sprite(bg), "L").save(tmp, format="WEBP",
+                                                        quality=BG_WEBP_QUALITY, method=6)
+    (atlas_dir / "bg.png").unlink(missing_ok=True)
+    return BG_FILE
 
 
 def sprite_descriptor(shape, affine):
@@ -93,7 +107,7 @@ SURFACE_FILES = ("surf_bg.png", "surf_labels.png")
 
 
 def build_atlas(dseg_path, t1_path, labels_tsv, atlas_dir, n_columns=None, surface=None):
-    """Write atlas_dir/{labels.png, bg.png, parcels.json} and, unless `surface` is False, the
+    """Write atlas_dir/{labels.png, bg.webp, parcels.json} and, unless `surface` is False, the
     surface pictures (analysis/surface.py; `surface` is the bundle.surface settings dict).
     Return a summary dict."""
     atlas_dir = Path(atlas_dir)
@@ -103,11 +117,10 @@ def build_atlas(dseg_path, t1_path, labels_tsv, atlas_dir, n_columns=None, surfa
     with atomic_output(atlas_dir / "labels.png") as tmp:
         labels = write_label_sprite(dseg_img, tmp, n_columns, table)
     bg, bg_affine = background_uint8(nibabel.load(str(t1_path)), dseg_img)
-    with atomic_output(atlas_dir / "bg.png") as tmp:
-        Image.fromarray(volume_to_sprite(bg), "L").save(tmp, format="PNG")
+    bg_file = write_background(bg, atlas_dir)
     sprite = sprite_descriptor(dseg_img.shape, dseg_img.affine)
     bg_sprite = sprite_descriptor(bg.shape, bg_affine)
-    content = {"sprite": sprite, "bg_sprite": bg_sprite,
+    content = {"sprite": sprite, "bg_sprite": bg_sprite, "bg_file": bg_file,
                "parcels": parcel_entries(dseg_img, labels, table)}
     if surface is not False:
         from cndash.lanes.surface import build_surface
@@ -119,8 +132,9 @@ def build_atlas(dseg_path, t1_path, labels_tsv, atlas_dir, n_columns=None, surfa
 
 
 def build_demo_atlas(full_atlas_dir, demo_atlas_dir, dseg, t1, bg_voxel_mm):
-    """Copy `labels.png` (and the surface pictures, if any), rebuild `bg.png` at `bg_voxel_mm`,
-    update `bg_sprite` in parcels.json (its `surface` block rides along).
+    """Copy `labels.png` (and the surface pictures, if any), rebuild the background at
+    `bg_voxel_mm`, update `bg_sprite` and `bg_file` in parcels.json (its `surface` block rides
+    along).
 
     Without `dseg` or `t1` the whole atlas directory is copied as is.
     """
@@ -134,8 +148,8 @@ def build_demo_atlas(full_atlas_dir, demo_atlas_dir, dseg, t1, bg_voxel_mm):
         if (full / name).is_file():
             shutil.copyfile(full / name, demo / name)
     bg, affine = background_uint8(nibabel.load(str(t1)), nibabel.load(str(dseg)), bg_voxel_mm)
-    with atomic_output(demo / "bg.png") as tmp:
-        Image.fromarray(volume_to_sprite(bg), "L").save(tmp, format="PNG")
+    bg_file = write_background(bg, demo)
     parcels = json.loads((full / "parcels.json").read_text())
     parcels["bg_sprite"] = sprite_descriptor(bg.shape, affine)
+    parcels["bg_file"] = bg_file
     write_json(demo / "parcels.json", parcels)

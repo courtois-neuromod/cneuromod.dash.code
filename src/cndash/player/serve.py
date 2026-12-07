@@ -35,6 +35,7 @@ MIME = {
     ".css": "text/css",
     ".html": "text/html",
     ".png": "image/png",
+    ".webp": "image/webp",
 }
 
 

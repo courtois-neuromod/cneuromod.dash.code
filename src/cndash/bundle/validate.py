@@ -158,7 +158,8 @@ def _check_surface(atlas_dir, surface, n_parcels, where, problems):
         return
     labels = _check_sprite(atlas_dir / "surf_labels.png", surface["sprite"], f"{where} labels",
                            problems)
-    _check_sprite(atlas_dir / "surf_bg.png", surface["sprite"], f"{where} bg", problems)
+    _check_sprite(atlas_dir / surface.get("bg_file", "surf_bg.png"), surface["sprite"],
+                  f"{where} bg", problems)
     centers = surface["centers"]
     if not isinstance(centers, list) or len(centers) != n_parcels:
         problems.append(f"{where}: centers must list one entry per parcel ({n_parcels})")
@@ -194,7 +195,8 @@ def _check_atlas(root, atlas_path, problems):
     labels = _check_sprite(atlas_dir / "labels.png", parcels["sprite"], f"{atlas_path} labels",
                            problems)
     if "bg_sprite" in parcels:
-        _check_sprite(atlas_dir / "bg.png", parcels["bg_sprite"], f"{atlas_path} bg", problems)
+        _check_sprite(atlas_dir / parcels.get("bg_file", "bg.png"), parcels["bg_sprite"],
+                      f"{atlas_path} bg", problems)
     else:
         problems.append(f"{atlas_path}: missing key 'bg_sprite'")
     if labels is not None:

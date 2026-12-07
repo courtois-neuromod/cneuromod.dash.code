@@ -226,3 +226,21 @@ def test_surface_centers_length(copy):
 def test_surface_missing_picture(copy):
     (copy / "atlas" / "synthetic" / "surf_bg.png").unlink()
     assert any("surf_bg.png" in p for p in validate_bundle(copy))
+
+
+def test_background_files_may_live_outside_the_bundle(copy, tmp_path):
+    """Format 0.8.0: `bg_file` / `surface.bg_file` name a shared template, resolved on disk."""
+    atlas = copy / "atlas" / "synthetic"
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    (atlas / "bg.png").rename(shared / "bg.png")
+    (atlas / "surf_bg.png").rename(shared / "surf_bg.png")
+
+    def change(parcels):
+        parcels["bg_file"] = "../../../shared/bg.png"
+        parcels["surface"]["bg_file"] = "../../../shared/surf_bg.png"
+
+    _edit_json(copy.joinpath(*SURFACE), change)
+    assert validate_bundle(copy) == []
+    (shared / "bg.png").unlink()
+    assert any("shared/bg.png" in p for p in validate_bundle(copy))

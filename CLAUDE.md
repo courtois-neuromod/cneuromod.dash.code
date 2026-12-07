@@ -80,7 +80,7 @@ seconds only. Lanes come from a registry in `main.js`: the four built-in ones, t
 
 ## Bundle format
 
-The format is specified in `src/cndash/FORMAT.md` (`0.7.0`). **`cndash/bundle/format.py` is the
+The format is specified in `src/cndash/FORMAT.md` (`0.8.0`). **`cndash/bundle/format.py` is the
 only code that writes or reads bundle binaries**, and a format change bumps `FORMAT_VERSION`, the
 spec and the fixture in one commit (`uv run invoke run-fixture`, then the tests). There is no TR
 constant anywhere: each run's `dt_s` comes from the `RepetitionTime` of its BOLD sidecar.
