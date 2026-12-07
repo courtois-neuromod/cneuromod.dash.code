@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { decodeBrain, decodeSignalBlock } from "../../src/cndash/player/assets/js/bundle.js";
 
-const ROOT = new URL("../fixtures/bundle/", import.meta.url);
+const ROOT = new URL("../../src/cndash/bundle/fixture_bundle/", import.meta.url);
 const json = (p) => JSON.parse(readFileSync(new URL(p, ROOT), "utf8"));
 const buf = (p) => {
   const b = readFileSync(new URL(p, ROOT));
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 };
-const truth = process.env.FRIENDS_DASH_TRUTH
-  ? JSON.parse(readFileSync(process.env.FRIENDS_DASH_TRUTH, "utf8"))
+const truth = process.env.CNDASH_TRUTH
+  ? JSON.parse(readFileSync(process.env.CNDASH_TRUTH, "utf8"))
   : null;
 const near = (a, b, tol) => (Number.isNaN(b) ? Number.isNaN(a) : Math.abs(a - b) <= tol);
 // JSON null stands for NaN in the truth file
@@ -32,7 +32,7 @@ test("brain.bin shapes and views", () => {
 test("brain.bin matches read_brain", (t) => {
   const meta = json("sub-01/s01e01a/meta.json");
   const brain = decodeBrain(buf("sub-01/s01e01a/brain.bin"), meta.brain);
-  if (!truth) return t.skip("FRIENDS_DASH_TRUTH not set");
+  if (!truth) return t.skip("CNDASH_TRUTH not set");
   let sawNaN = false;
   for (const { i, p, value } of truth.brain) {
     const want = num(value);
@@ -50,7 +50,7 @@ test("physio.bin decodes", (t) => {
   assert.deepEqual(block.names, ["ECG", "PPG", "RSP", "EDA"]);
   assert.ok(block.channels.PPG instanceof Float32Array);
   assert.equal(block.channels.PPG.length, 1000);
-  if (!truth) return t.skip("FRIENDS_DASH_TRUTH not set");
+  if (!truth) return t.skip("CNDASH_TRUTH not set");
   for (const [name, entries] of Object.entries(truth.physio)) {
     for (const { i, value } of entries) {
       const want = num(value);
@@ -66,7 +66,7 @@ test("gaze.bin decodes", (t) => {
   assert.equal(block.channels.x.length, meta.gaze.n_samples);
   assert.equal(block.channels.x.filter(Number.isNaN).length, 10); // blink
   assert.ok(!Number.isNaN(block.channels.pupil[0]));
-  if (!truth) return t.skip("FRIENDS_DASH_TRUTH not set");
+  if (!truth) return t.skip("CNDASH_TRUTH not set");
   for (const [name, entries] of Object.entries(truth.gaze)) {
     for (const { i, value } of entries) {
       assert.ok(near(block.channels[name][i], num(value), 1e-4), `${name}[${i}]`);
@@ -79,7 +79,7 @@ test("audio_envelope.bin decodes to the rms channel", (t) => {
   const block = decodeSignalBlock(buf("stim/s01e01a/audio_envelope.bin"), desc);
   assert.equal(block.start_s, 0);
   assert.deepEqual(block.names, ["rms"]);
-  if (!truth) return t.skip("FRIENDS_DASH_TRUTH not set");
+  if (!truth) return t.skip("CNDASH_TRUTH not set");
   for (const { i, value } of truth.audio_envelope.rms) {
     assert.ok(near(block.channels.rms[i], num(value), 1e-4), `rms[${i}]`);
   }
@@ -95,7 +95,7 @@ test("gaze_model.bin decodes and is one sample per video frame", (t) => {
   assert.equal(block.n_samples, Math.round(seg.duration_s * desc.rate_hz));
   assert.deepEqual(block.names, ["x", "y", "n_peaks"]);
   assert.equal(block.desc.kind, "model");
-  if (!truth) return t.skip("FRIENDS_DASH_TRUTH not set");
+  if (!truth) return t.skip("CNDASH_TRUTH not set");
   for (const [name, entries] of Object.entries(truth.gaze_model)) {
     for (const { i, value } of entries) {
       assert.ok(near(block.channels[name][i], num(value), 1e-4), `${name}[${i}]`);

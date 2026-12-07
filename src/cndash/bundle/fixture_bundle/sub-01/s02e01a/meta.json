@@ -1,10 +1,10 @@
 {
  "brain": {
-  "dt_s": 1.49,
+  "dt_s": 2.0,
   "dtype": "int8",
   "file": "brain.bin",
   "missing": -128,
-  "n_frames": 15,
+  "n_frames": 11,
   "n_parcels": 300,
   "scale": 0.031496063,
   "start_s": 0.0
@@ -163,11 +163,11 @@
   "rate_hz": 50.0,
   "start_s": 0.0
  },
- "run": "s01e01a",
- "segment": "s01e01a",
- "session": "ses-001",
+ "run": "s02e01a",
+ "segment": "s02e01a",
+ "session": "ses-002",
  "source": {
-  "generator": "analysis/fixture.py",
+  "generator": "cndash/bundle/fixture.py",
   "origin": "synthetic fixture",
   "seed": 0
  },

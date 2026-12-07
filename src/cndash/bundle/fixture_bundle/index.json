@@ -1,5 +1,22 @@
 {
- "format_version": "0.6.0",
+ "format_version": "0.7.0",
+ "group_label": "Season",
+ "groups": [
+  {
+   "id": "s01",
+   "label": "Season 1",
+   "segments": [
+    "s01e01a"
+   ]
+  },
+  {
+   "id": "s02",
+   "label": "Season 2",
+   "segments": [
+    "s02e01a"
+   ]
+  }
+ ],
  "kind": "fixture",
  "runs": [
   {
@@ -51,22 +68,6 @@
    "subject": "sub-02"
   }
  ],
- "seasons": [
-  {
-   "id": "s01",
-   "label": "Season 1",
-   "segments": [
-    "s01e01a"
-   ]
-  },
-  {
-   "id": "s02",
-   "label": "Season 2",
-   "segments": [
-    "s02e01a"
-   ]
-  }
- ],
  "segments": [
   {
    "audio_envelope": "stim/s01e01a/audio_envelope.json",
@@ -74,11 +75,11 @@
    "events": "stim/s01e01a/events.json",
    "fps": 10,
    "gaze_model": "stim/s01e01a/gaze_model.json",
+   "group": "s01",
    "has_audio": false,
    "height": 90,
    "id": "s01e01a",
    "label": "s01e01a",
-   "season": "s01",
    "source_start_s": 0.0,
    "video": "stim/s01e01a/video.mp4",
    "width": 160
@@ -88,11 +89,11 @@
    "duration_s": 20.0,
    "events": "stim/s02e01a/events.json",
    "fps": 10,
+   "group": "s02",
    "has_audio": false,
    "height": 90,
    "id": "s02e01a",
    "label": "s02e01a",
-   "season": "s02",
    "source_start_s": 0.0,
    "video": "stim/s02e01a/video.mp4",
    "width": 160

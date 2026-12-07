@@ -2,7 +2,7 @@
 
 The data bundle every CNeuroMod dashboard player reads. `src/cndash/bundle/format.py` is the only
 code that writes or reads bundle binaries; a format change bumps `FORMAT_VERSION`, this spec and
-the fixture (`tests/fixtures/bundle/`) in one commit.
+the fixture (`src/cndash/bundle/fixture_bundle/`, shipped with the package) in one commit.
 
 ## Global conventions
 
@@ -28,21 +28,30 @@ the fixture (`tests/fixtures/bundle/`) in one commit.
 ```
 index.json
 atlas/<atlas_id>/  bg.png  labels.png  parcels.json  [surf_bg.png  surf_labels.png]
-stim/<segment>/    video.mp4  events.json  [gaze_model.bin  gaze_model.json]  [audio_envelope.bin  audio_envelope.json]
+stim/<segment>/    video.mp4  [events.json]  [gaze_model.bin  gaze_model.json]  [audio_envelope.bin  audio_envelope.json]
 <subject>/<run>/   brain.bin  meta.json  [physio.bin]  [gaze.bin]
 ```
 
-`<segment>` is e.g. `s01e01a`; `<run>` is the segment, or `<segment>_run-2` for a repeated viewing.
+`<segment>` is a BIDS task label, e.g. `s01e01a` (Friends) or `life01` (movie10); `<run>` is the
+segment, or `<segment>_run-2` for a repeated viewing (the k-th viewing of a segment by a subject,
+in session order, e.g. movie10's `task-life01_run-02`).
 
 ## `index.json`
 
-`format_version`, `kind` (`full` | `demo` | `fixture`), `time_scale`, `seasons`
-(`id`, `label`, `segments`: segment ids), `segments` (`id`, `season`, `label`, `video`, `events`,
-`duration_s`, `width`, `height`, `fps`, `has_audio`, `source_start_s`, and optionally `gaze_model` and
-`audio_envelope`: the path of the segment's `gaze_model.json` / `audio_envelope.json`), `subjects` (`id`,
+`format_version`, `kind` (`full` | `demo` | `fixture`), `time_scale`, `group_label` (what a group
+is called in this dataset: `Season`, `Movie`), `groups` (`id`, `label`, `segments`: segment ids;
+each segment is in exactly one group), `segments` (`id`, `group`, `label`, `video`, `duration_s`,
+`width`, `height`, `fps`, `has_audio`, `source_start_s`, and optionally `events`, `gaze_model` and
+`audio_envelope`: the path of the segment's `events.json` / `gaze_model.json` /
+`audio_envelope.json`), `subjects` (`id`,
 `atlas`: path of the atlas directory), `runs` (`subject`, `segment`, `run`, `session`, `path`,
 `lanes: {brain, physio, gaze}` booleans that must match the files on disk). A subject may point
 to a shared atlas or to its own.
+
+Since `0.7.0` the hierarchy is generic: `seasons` became `groups` (plus `group_label`), a
+segment's `season` became `group`, and `events` is optional (a dataset without annotations, such
+as movie10, has none). Group and segment labels come from the dataset adapter
+(`cndash/dataset.py`).
 
 A `demo` bundle (since `0.3.0`) has `has_audio: false` on every segment, and the `source` of
 its `meta.json` holds dataset commits and the clip window only, no file paths.
@@ -130,7 +139,7 @@ include it. The player draws it as an "Audio" row of the parcel lane.
 `subject`, `segment`, `run`, `session`, `source` (free-form: paths and datalad commits of the
 inputs), `brain`, and optionally `physio` and `gaze` descriptors as above.
 
-## `events.json`
+## `events.json` (optional since `0.7.0`)
 
 `{duration_s, tracks: [{id, label, kind: "interval" | "point", events: [{onset_s, duration_s,
 label}]}]}`. Generic on purpose: the annotation source must not change the format.

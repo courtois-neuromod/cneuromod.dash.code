@@ -1,14 +1,19 @@
 import json
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-from cndash.bundle.fixture import MISSING_PARCEL, SQUARE_PARCEL, build_fixture, compare_bundles
+from cndash.bundle.fixture import (
+    MISSING_PARCEL,
+    PACKAGED_FIXTURE,
+    SQUARE_PARCEL,
+    build_fixture,
+    compare_bundles,
+)
 from cndash.bundle.format import read_brain, read_signal_block
 from cndash.bundle.validate import validate_bundle
 
-FIXTURE = Path(__file__).parent / "fixtures" / "bundle"
+FIXTURE = PACKAGED_FIXTURE
 
 
 def _meta(subject, segment):

@@ -1,4 +1,4 @@
-"""Build the synthetic fixture bundle (tests/fixtures/bundle/) with known ground truth.
+"""Build the synthetic fixture bundle (cndash/bundle/fixture_bundle/) with known ground truth.
 
 Every lane is tied to the burned-in seconds counter of the test video (ffmpeg `testsrc`), so a
 player can be checked by eye. Same seed gives byte-identical files, except video.mp4, which
@@ -32,8 +32,8 @@ AFFINE = [[4.0, 0.0, 0.0, -46.0], [0.0, 4.0, 0.0, -54.0], [0.0, 0.0, 4.0, -46.0]
 ATLAS = "synthetic"
 VIDEO = {"duration_s": 20.0, "width": 160, "height": 90, "fps": 10}
 SEGMENTS = [
-    {"id": "s01e01a", "season": "s01", "session": "ses-001", "n_frames": 15, "dt_s": 1.49},
-    {"id": "s02e01a", "season": "s02", "session": "ses-002", "n_frames": 11, "dt_s": 2.0},
+    {"id": "s01e01a", "group": "s01", "session": "ses-001", "n_frames": 15, "dt_s": 1.49},
+    {"id": "s02e01a", "group": "s02", "session": "ses-002", "n_frames": 11, "dt_s": 2.0},
 ]
 # subject -> segment -> lanes present
 RUNS = {
@@ -55,6 +55,27 @@ SURF_GRID = (6, 10)
 SURF_BLOCK = 4
 SURF_TOP = 4
 GAZE_MODEL_SEGMENTS = ("s01e01a",)
+# The committed fixture, shipped with the package (dataset repos serve and smoke-test it).
+PACKAGED_FIXTURE = Path(__file__).parent / "fixture_bundle"
+
+
+class FixtureAdapter:
+    """The dataset adapter of the fixture (`cndash.dataset`): Friends-shaped ids, the id as
+    the segment label."""
+
+    GROUP_LABEL = "Season"
+
+    @staticmethod
+    def parse_task(task):
+        return (task[:3], task) if task[:3] in ("s01", "s02") else None
+
+    @staticmethod
+    def group_label(group):
+        return f"Season {int(group[1:])}"
+
+    @staticmethod
+    def stimulus_path(root, segment):
+        return Path(root) / "stim" / segment / "video.mp4"
 
 
 # --------------------------------------------------------------------------- #
@@ -293,7 +314,7 @@ def _write_run(out_dir, subject, segment, lanes, parcels, seed):
     rng = np.random.default_rng([seed, int(subject[-2:]), int(segment["id"][1:3])])
     meta = {"subject": subject, "segment": segment["id"], "run": segment["id"],
             "session": segment["session"],
-            "source": {"origin": "synthetic fixture", "generator": "analysis/fixture.py",
+            "source": {"origin": "synthetic fixture", "generator": "cndash/bundle/fixture.py",
                        "seed": seed}}
     z = brain_timeseries(parcels, segment["n_frames"], segment["dt_s"], rng)
     meta["brain"] = write_brain(run_dir / "brain.bin", z, 0.0, segment["dt_s"])
@@ -305,10 +326,10 @@ def _write_run(out_dir, subject, segment, lanes, parcels, seed):
 
 
 def _index_json():
-    seasons = [{"id": s, "label": f"Season {int(s[1:])}",
-                "segments": [seg["id"] for seg in SEGMENTS if seg["season"] == s]}
-               for s in dict.fromkeys(seg["season"] for seg in SEGMENTS)]
-    segments = [{"id": seg["id"], "season": seg["season"], "label": seg["id"],
+    groups = [{"id": g, "label": FixtureAdapter.group_label(g),
+               "segments": [seg["id"] for seg in SEGMENTS if seg["group"] == g]}
+              for g in dict.fromkeys(seg["group"] for seg in SEGMENTS)]
+    segments = [{"id": seg["id"], "group": seg["group"], "label": seg["id"],
                  "video": f"stim/{seg['id']}/video.mp4", "events": f"stim/{seg['id']}/events.json",
                  "has_audio": False, "source_start_s": 0.0, **VIDEO} for seg in SEGMENTS]
     for segment in segments:
@@ -321,7 +342,8 @@ def _index_json():
                        for lane in ("brain", "physio", "gaze")}}
             for subject in RUNS for seg in SEGMENTS if seg["id"] in RUNS[subject]]
     return {"format_version": FORMAT_VERSION, "kind": "fixture", "time_scale": 1,
-            "seasons": seasons, "segments": segments, "runs": runs,
+            "group_label": FixtureAdapter.GROUP_LABEL, "groups": groups, "segments": segments,
+            "runs": runs,
             "subjects": [{"id": s, "atlas": f"atlas/{ATLAS}"} for s in RUNS]}
 
 

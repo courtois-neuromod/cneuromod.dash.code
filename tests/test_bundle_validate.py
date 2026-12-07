@@ -4,9 +4,10 @@ from pathlib import Path
 
 import pytest
 
+from cndash.bundle.fixture import PACKAGED_FIXTURE
 from cndash.bundle.validate import validate_bundle
 
-FIXTURE = Path(__file__).parent / "fixtures" / "bundle"
+FIXTURE = PACKAGED_FIXTURE
 
 
 @pytest.fixture

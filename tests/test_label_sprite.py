@@ -2,17 +2,16 @@
 
 from base64 import b64decode
 from io import BytesIO
-from pathlib import Path
 
 import numpy as np
 from brainsprite import save_label_sprite
 from nibabel import Nifti1Image
 from PIL import Image
 
-from cndash.bundle.fixture import AFFINE, _parcel_volume
+from cndash.bundle.fixture import AFFINE, PACKAGED_FIXTURE, _parcel_volume
 from cndash.bundle.format import unpack_labels
 
-FIXTURE = Path(__file__).parent / "fixtures" / "bundle"
+FIXTURE = PACKAGED_FIXTURE
 
 
 def test_save_label_sprite_matches_fixture():

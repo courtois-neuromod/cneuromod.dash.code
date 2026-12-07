@@ -12,7 +12,7 @@ import pytest
 from cndash.bundle.format import read_brain, read_signal_block
 
 ROOT = Path(__file__).resolve().parent.parent
-BUNDLE = ROOT / "tests" / "fixtures" / "bundle"
+BUNDLE = ROOT / "src" / "cndash" / "bundle" / "fixture_bundle"
 
 
 def _clean(value):
@@ -67,7 +67,7 @@ def test_player_js(tmp_path):
     result = subprocess.run(
         ["node", "--test", *sorted(str(p) for p in (ROOT / "tests" / "js").glob("*.test.mjs"))],
         cwd=ROOT,
-        env={**os.environ, "FRIENDS_DASH_TRUTH": str(truth)},
+        env={**os.environ, "CNDASH_TRUTH": str(truth)},
         capture_output=True,
         text=True,
     )

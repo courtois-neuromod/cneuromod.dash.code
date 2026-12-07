@@ -101,3 +101,22 @@ def test_relative_imports_resolve():
             continue
         for target in _IMPORT.findall(path.read_text()):
             assert (path.parent / target).resolve().is_file(), f"{path}: {target}"
+
+
+def test_default_source_is_the_package_assets(tmp_path):
+    out = build_player(out=tmp_path / "player")
+    assert (out / "js" / "main.js").is_file() and (out / "index.html").is_file()
+    assert json.loads((out / "config.json").read_text())["title"] == "CNeuroMod player"
+
+
+def test_overlay_config_and_lanes(src, tmp_path):
+    overlay = tmp_path / "overlay"
+    (overlay / "lanes").mkdir(parents=True)
+    (overlay / "config.json").write_text(json.dumps({"title": "Mine", "notice_html": "n"}))
+    (overlay / "lanes" / "extra.js").write_text("export function createLane() {}")
+    (src / "js" / "lanes").mkdir()
+    out = build_player(src, tmp_path / "player", overlay=overlay,
+                       config_overrides={"notice_html": "demo"})
+    config = json.loads((out / "config.json").read_text())
+    assert (config["title"], config["notice_html"]) == ("Mine", "demo")
+    assert (out / "js" / "lanes" / "extra.js").is_file()

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { frameAt, sampleAt, windowRange, heartRate, activeAt, pointsIn, realTime, timeScaleOf, windowHalf, flashAt, trackColor, TRACK_COLORS, wordTimes, spokenAt } from "../../src/cndash/player/assets/js/timeline.js";
 
-const index = JSON.parse(readFileSync(new URL("../fixtures/bundle/index.json", import.meta.url), "utf8"));
+const index = JSON.parse(readFileSync(new URL("../../src/cndash/bundle/fixture_bundle/index.json", import.meta.url), "utf8"));
 void index;
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`);
 
@@ -30,7 +30,7 @@ test("frameAt outside the run", () => {
 });
 
 test("frameAt dt 2.0 (s02e01a, 11 frames) and step mode", () => {
-  const meta = JSON.parse(readFileSync(new URL("../fixtures/bundle/sub-01/s02e01a/meta.json", import.meta.url), "utf8"));
+  const meta = JSON.parse(readFileSync(new URL("../../src/cndash/bundle/fixture_bundle/sub-01/s02e01a/meta.json", import.meta.url), "utf8"));
   assert.equal(meta.brain.dt_s, 2.0);
   assert.equal(meta.brain.n_frames, 11);
   let f = frameAt(5, 0, 2.0, 11);

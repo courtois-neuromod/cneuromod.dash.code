@@ -1,59 +1,42 @@
-"""Build `index.json` by scanning a bundle on disk (spec: output_data/CONTENT.md)."""
+"""Build `index.json` by scanning a bundle on disk (spec: cndash/FORMAT.md)."""
 
 import json
-import re
 from pathlib import Path
 
 from cndash.bundle.format import FORMAT_VERSION, write_json
 from cndash.bundle.validate import LANE_FILES, LANES, validate_bundle
+from cndash.dataset import group_of, segment_label
 from cndash.lanes.video import probe as probe_video
 
-SEGMENT_ID = re.compile(r"^(?P<season>s\d+)e(?P<episode>\d+)(?P<part>[a-z]*)$")
 
-
-def segment_label(segment_id: str) -> str:
-    """'s01e02a' -> 'Episode 2, part a' (the id itself when it does not parse)."""
-    match = SEGMENT_ID.match(segment_id)
-    if not match:
-        return segment_id
-    part = f", part {match['part']}" if match["part"] else ""
-    return f"Episode {int(match['episode'])}{part}"
-
-
-def season_of(segment_id: str) -> str:
-    match = SEGMENT_ID.match(segment_id)
-    return match["season"] if match else "unknown"
-
-
-def _segment_entry(directory: Path, probe, source_start_s: float = 0.0) -> dict:
+def _segment_entry(directory: Path, probe, adapter, source_start_s: float = 0.0) -> dict:
     facts = probe(directory / "video.mp4")
     segment = directory.name
     entry = {
-        "id": segment, "season": season_of(segment), "label": segment_label(segment),
-        "video": f"stim/{segment}/video.mp4", "events": f"stim/{segment}/events.json",
+        "id": segment, "group": group_of(adapter, segment),
+        "label": segment_label(adapter, segment), "video": f"stim/{segment}/video.mp4",
         "duration_s": facts["duration_s"], "width": facts["width"], "height": facts["height"],
         "fps": facts["fps"], "has_audio": facts["has_audio"],
         "source_start_s": float(source_start_s),
     }
-    if (directory / "gaze_model.json").is_file():
-        entry["gaze_model"] = f"stim/{segment}/gaze_model.json"
-    if (directory / "audio_envelope.json").is_file():
-        entry["audio_envelope"] = f"stim/{segment}/audio_envelope.json"
+    for name in ("events", "gaze_model", "audio_envelope"):
+        if (directory / f"{name}.json").is_file():
+            entry[name] = f"stim/{segment}/{name}.json"
     return entry
 
 
-def _segments(bundle: Path, probe, source_starts: dict) -> list:
+def _segments(bundle: Path, probe, adapter, source_starts: dict) -> list:
     directories = sorted((bundle / "stim").glob("*")) if (bundle / "stim").is_dir() else []
-    return [_segment_entry(d, probe, source_starts.get(d.name, 0.0)) for d in directories
-            if (d / "video.mp4").is_file() and (d / "events.json").is_file()]
+    return [_segment_entry(d, probe, adapter, source_starts.get(d.name, 0.0))
+            for d in directories if (d / "video.mp4").is_file()]
 
 
-def _seasons(segments: list) -> list:
-    seasons = {}
+def _groups(segments: list, adapter) -> list:
+    groups = {}
     for segment in segments:
-        seasons.setdefault(segment["season"], []).append(segment["id"])
-    return [{"id": s, "label": f"Season {int(s[1:])}" if s[1:].isdigit() else s,
-             "segments": ids} for s, ids in sorted(seasons.items())]
+        groups.setdefault(segment["group"], []).append(segment["id"])
+    label = adapter.group_label if adapter is not None else str
+    return [{"id": g, "label": label(g), "segments": ids} for g, ids in sorted(groups.items())]
 
 
 def _run_entry(bundle: Path, meta_path: Path) -> dict:
@@ -82,25 +65,28 @@ def _atlas_of(bundle: Path, subject: str) -> str:
 
 
 def build_index(bundle_dir, kind="full", probe=probe_video, time_scale=1,
-                source_starts=None) -> dict:
+                source_starts=None, adapter=None) -> dict:
     """The index.json content of the bundle at `bundle_dir`; `probe(path)` reads a video.
 
-    `source_starts` maps a segment id to its `source_start_s` (default 0.0).
+    `source_starts` maps a segment id to its `source_start_s` (default 0.0). `adapter` (the
+    dataset adapter, `cndash.dataset`) names groups and segments; without one, every segment
+    is its own label in group `unknown`.
     """
     bundle = Path(bundle_dir)
-    segments = _segments(bundle, probe, source_starts or {})
+    segments = _segments(bundle, probe, adapter, source_starts or {})
     runs = _runs(bundle, {s["id"] for s in segments})
     subjects = sorted({run["subject"] for run in runs})
     return {
         "format_version": FORMAT_VERSION, "kind": kind, "time_scale": time_scale,
-        "seasons": _seasons(segments), "segments": segments, "runs": runs,
+        "group_label": adapter.GROUP_LABEL if adapter is not None else "Group",
+        "groups": _groups(segments, adapter), "segments": segments, "runs": runs,
         "subjects": [{"id": s, "atlas": _atlas_of(bundle, s)} for s in subjects],
     }
 
 
 def write_index(bundle_dir, kind="full", probe=probe_video, time_scale=1,
-                source_starts=None) -> list:
+                source_starts=None, adapter=None) -> list:
     """Write index.json, then return the problems of validate_bundle (empty when valid)."""
-    index = build_index(bundle_dir, kind, probe, time_scale, source_starts)
+    index = build_index(bundle_dir, kind, probe, time_scale, source_starts, adapter)
     write_json(Path(bundle_dir) / "index.json", index)
     return validate_bundle(bundle_dir)

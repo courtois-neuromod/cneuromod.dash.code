@@ -13,7 +13,7 @@
  "segment": "s01e01a",
  "session": "ses-001",
  "source": {
-  "generator": "analysis/fixture.py",
+  "generator": "cndash/bundle/fixture.py",
   "origin": "synthetic fixture",
   "seed": 0
  },

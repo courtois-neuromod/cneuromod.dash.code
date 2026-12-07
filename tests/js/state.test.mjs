@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   parseHash, parseState, serializeState, resolveSelection,
-  seasons, segmentsOf, subjectsWith, runsOf,
+  groups, segmentsOf, subjectsWith, runsOf,
 } from "../../src/cndash/player/assets/js/state.js";
 
-const index = JSON.parse(readFileSync(new URL("../fixtures/bundle/index.json", import.meta.url), "utf8"));
+const index = JSON.parse(readFileSync(new URL("../../src/cndash/bundle/fixture_bundle/index.json", import.meta.url), "utf8"));
 
 test("hash round-trip", () => {
   const h = "#sub=sub-01&seg=s01e02a&run=s01e02a&t=123.4&parcel=543&speed=1&shift=0&step=0&view=volume";
@@ -41,7 +41,8 @@ test("view: surface or volume, anything else dropped with a warning", () => {
 });
 
 test("index helpers", () => {
-  assert.deepEqual(seasons(index).map((s) => s.id), ["s01", "s02"]);
+  assert.deepEqual(groups(index).map((s) => s.id), ["s01", "s02"]);
+  assert.equal(index.group_label, "Season");
   assert.deepEqual(segmentsOf(index, "s02").map((s) => s.id), ["s02e01a"]);
   assert.deepEqual(segmentsOf(index, "nope"), []);
   assert.deepEqual(subjectsWith(index, "s01e01a").map((s) => s.id), ["sub-01", "sub-02"]);
@@ -55,7 +56,7 @@ test("resolveSelection: empty state -> first run", () => {
   assert.equal(selection.sub, "sub-01");
   assert.equal(selection.seg, "s01e01a");
   assert.equal(selection.run, "s01e01a");
-  assert.equal(selection.season, "s01");
+  assert.equal(selection.group, "s01");
 });
 
 test("resolveSelection: valid state kept, numeric keys passed through", () => {

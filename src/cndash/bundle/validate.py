@@ -1,4 +1,4 @@
-"""Validate a bundle against the format spec (output_data/CONTENT.md)."""
+"""Validate a bundle against the format spec (cndash/FORMAT.md)."""
 
 import json
 import re
@@ -243,7 +243,8 @@ def _check_words(words, duration_s, where, problems):
 
 
 def _check_index_header(index, problems):
-    keys = ["format_version", "kind", "time_scale", "seasons", "segments", "subjects", "runs"]
+    keys = ["format_version", "kind", "time_scale", "group_label", "groups", "segments",
+            "subjects", "runs"]
     if not _need(index, keys, "index.json", problems):
         return False
     if index["format_version"] != FORMAT_VERSION:
@@ -257,24 +258,38 @@ def _check_index_header(index, problems):
 
 
 def _check_segments(root, index, problems):
-    seg_keys = ["id", "season", "label", "video", "events", "duration_s", "width", "height",
-                "fps", "has_audio", "source_start_s"]
+    seg_keys = ["id", "group", "label", "video", "duration_s", "width", "height", "fps",
+                "has_audio", "source_start_s"]
     for segment in index["segments"]:
         if not _need(segment, seg_keys, "index.json segment", problems):
             continue
         if index["kind"] == "demo" and segment["has_audio"]:
             problems.append(f"segment {segment['id']}: a demo bundle must have no audio "
                             "(has_audio is true)")
-        for key in ("video", "events"):
-            if not (root / segment[key]).is_file():
+        for key in ("video", "events"):  # events is optional since 0.7.0
+            if key in segment and not (root / segment[key]).is_file():
                 problems.append(f"segment {segment['id']}: missing file {segment[key]}")
-        if (root / segment["events"]).is_file():
+        if "events" in segment and (root / segment["events"]).is_file():
             _check_events_file(root / segment["events"], problems)
         if "gaze_model" in segment:
             _check_gaze_model(root / segment["gaze_model"], f"segment {segment['id']}", problems)
         if "audio_envelope" in segment:
             _check_stim_block(root / segment["audio_envelope"], "audio_envelope",
                               f"segment {segment['id']}", problems)
+
+
+def _check_groups(index, problems):
+    """Each segment in exactly one group, the one its `group` names (since 0.7.0)."""
+    listed = {}
+    for group in index["groups"]:
+        if not _need(group, ["id", "label", "segments"], "index.json group", problems):
+            continue
+        for segment_id in group["segments"]:
+            listed.setdefault(segment_id, []).append(group["id"])
+    for segment in index["segments"]:
+        if listed.get(segment.get("id")) != [segment.get("group")]:
+            problems.append(f"segment {segment.get('id')}: group {segment.get('group')!r} "
+                            f"disagrees with index.json groups {listed.get(segment.get('id'))}")
 
 
 def _check_stim_block(json_path, lane, where, problems):
@@ -297,6 +312,7 @@ def validate_bundle(path):
     if index is None or not _check_index_header(index, problems):
         return problems
     _check_segments(root, index, problems)
+    _check_groups(index, problems)
     atlas_parcels = {}
     for subject in index["subjects"]:
         if _need(subject, ["id", "atlas"], "index.json subject", problems):

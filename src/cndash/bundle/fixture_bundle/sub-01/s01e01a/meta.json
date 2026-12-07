@@ -1,12 +1,46 @@
 {
  "brain": {
-  "dt_s": 2.0,
+  "dt_s": 1.49,
   "dtype": "int8",
   "file": "brain.bin",
   "missing": -128,
-  "n_frames": 11,
+  "n_frames": 15,
   "n_parcels": 300,
   "scale": 0.031496063,
+  "start_s": 0.0
+ },
+ "gaze": {
+  "channels": [
+   {
+    "name": "x",
+    "offset": 0.0,
+    "scale": 0.0001,
+    "unit": "frame_fraction"
+   },
+   {
+    "name": "y",
+    "offset": 0.0,
+    "scale": 0.0001,
+    "unit": "frame_fraction"
+   },
+   {
+    "name": "pupil",
+    "offset": 0.0,
+    "scale": 0.001,
+    "unit": "mm"
+   },
+   {
+    "name": "confidence",
+    "offset": 0.0,
+    "scale": 0.0001,
+    "unit": "a.u."
+   }
+  ],
+  "dtype": "int16",
+  "file": "gaze.bin",
+  "missing": -32768,
+  "n_samples": 1000,
+  "rate_hz": 50.0,
   "start_s": 0.0
  },
  "physio": {
@@ -129,13 +163,13 @@
   "rate_hz": 50.0,
   "start_s": 0.0
  },
- "run": "s02e01a",
- "segment": "s02e01a",
- "session": "ses-002",
+ "run": "s01e01a",
+ "segment": "s01e01a",
+ "session": "ses-001",
  "source": {
-  "generator": "analysis/fixture.py",
+  "generator": "cndash/bundle/fixture.py",
   "origin": "synthetic fixture",
   "seed": 0
  },
- "subject": "sub-02"
+ "subject": "sub-01"
 }

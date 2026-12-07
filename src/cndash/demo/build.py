@@ -166,7 +166,7 @@ def missing_inputs(full_bundle, subject, segment) -> list:
 
 
 def _report_missing(missing, subject, segment):
-    selection = f"--subject {subject.removeprefix('sub-')} --episode {segment}"
+    selection = f"--subject {subject.removeprefix('sub-')} --segment {segment}"
     for what, path in missing:
         print(f"   {subject} {segment}: skipped: no {what} ({path})")
     print(f"      to build it: uv run invoke fetch {selection}")

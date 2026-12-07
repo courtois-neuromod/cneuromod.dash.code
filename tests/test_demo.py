@@ -2,11 +2,11 @@
 
 import json
 import shutil
-from pathlib import Path
 
 import numpy as np
 import pytest
 
+from cndash.bundle.fixture import PACKAGED_FIXTURE
 from cndash.bundle.format import read_brain, read_signal_block
 from cndash.bundle.index import write_index
 from cndash.demo.build import FIXTURE_DEMO, build_demo, settings_from_config
@@ -24,7 +24,7 @@ from cndash.demo.clip import (
 )
 from cndash.lanes.video import probe
 
-FIXTURE = Path(__file__).parent / "fixtures" / "bundle"
+FIXTURE = PACKAGED_FIXTURE
 needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg absent")
 
 
@@ -150,8 +150,8 @@ def test_missing_inputs_are_reported_with_the_commands_that_produce_them(tmp_pat
     counts = build_demo(_settings(tmp_path, subjects=("sub-09",)))
     out = capsys.readouterr().out
     assert (counts.built, counts.skipped) == (0, 1)
-    assert "uv run invoke fetch --subject 09 --episode s01e01a" in out
-    assert "uv run invoke run --subject 09 --episode s01e01a" in out
+    assert "uv run invoke fetch --subject 09 --segment s01e01a" in out
+    assert "uv run invoke run --subject 09 --segment s01e01a" in out
 
 
 @pytest.fixture(scope="module")
