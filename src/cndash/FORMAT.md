@@ -32,7 +32,9 @@ stim/<segment>/    video.mp4  [events.json]  [gaze_model.bin  gaze_model.json]  
 <subject>/<run>/   brain.bin  meta.json  [physio.bin]  [gaze.bin]
 ```
 
-`<segment>` is a BIDS task label, e.g. `s01e01a` (Friends) or `life01` (movie10); `<run>` is the
+`<segment>` is one stimulus video: usually a BIDS task label, e.g. `s01e01a` (Friends) or `life01`
+(movie10), or an id the dataset adapter gives a run whose video is its own (shinobi's gameplay,
+e.g. `sub01-ses002-run01`); `<run>` is the
 segment, or `<segment>_run-2` for a repeated viewing (the k-th viewing of a segment by a subject,
 in session order, e.g. movie10's `task-life01_run-02`).
 

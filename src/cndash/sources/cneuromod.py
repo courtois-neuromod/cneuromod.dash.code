@@ -16,9 +16,14 @@ from cndash.sources.presence import first_present, is_present
 PHYSIO_EVENTS_SUFFIXES = ("_desc-physio_events.tsv", "_events.tsv")
 
 
+def task_label(run) -> str:
+    """The BIDS task label of a run: its `task` when set, else its segment (Friends, movie10)."""
+    return getattr(run, "task", None) or run.segment
+
+
 def bids_stem(run) -> str:
     """`sub-01_ses-001_task-bourne01` or, with a BIDS run entity, `..._task-life01_run-01`."""
-    stem = f"{run.subject}_{run.session}_task-{run.segment}"
+    stem = f"{run.subject}_{run.session}_task-{task_label(run)}"
     bids_run = getattr(run, "bids_run", None)
     return f"{stem}_run-{bids_run}" if bids_run else stem
 
@@ -26,7 +31,7 @@ def bids_stem(run) -> str:
 def h5_run_key(run) -> str:
     """The run's key in the subject h5; the h5 writes the run entity unpadded (`run-1`)."""
     bids_run = getattr(run, "bids_run", None)
-    task = f"task-{run.segment}" + (f"_run-{int(bids_run)}" if bids_run else "")
+    task = f"task-{task_label(run)}" + (f"_run-{int(bids_run)}" if bids_run else "")
     return f"{run.session}/{run.session}_{task}_timeseries"
 
 
@@ -73,7 +78,7 @@ def physio_relpaths_of(root: Path, run) -> dict:
     Movie10 names the quality file without the run entity: both names are tried.
     """
     folder, stem = _physio_relfolder(run), bids_stem(run)
-    plain = f"{run.subject}_{run.session}_task-{run.segment}"
+    plain = f"{run.subject}_{run.session}_task-{task_label(run)}"
     return {
         "physio": f"{folder}/{stem}_desc-preproc_physio.tsv.gz",
         "events": _listed(root, [f"{folder}/{stem}{s}" for s in PHYSIO_EVENTS_SUFFIXES]),

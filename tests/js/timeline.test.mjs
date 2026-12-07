@@ -204,3 +204,20 @@ test("spokenAt on a demo clip: words before the clip are said at its start", () 
   assert.deepEqual(spokenAt(words, 0), { index: 1, frac: 0 });
   assert.deepEqual(spokenAt(words, 14.9), { index: 2, frac: 0 });
 });
+
+test("barsIn clips intervals to the window", async () => {
+  const { barsIn } = await import("../../src/cndash/player/assets/js/timeline.js");
+  const items = [
+    { onset_s: 0, duration_s: 1 },
+    { onset_s: 2, duration_s: 5 },
+    { onset_s: 4, duration_s: 0 },
+    { onset_s: 5, duration_s: 1 },
+    { onset_s: 9, duration_s: 2 },
+  ];
+  const bars = barsIn(items, 3, 9);
+  assert.deepEqual(bars.map((b) => [b.item.onset_s, b.start, b.end]), [[2, 3, 7], [5, 5, 6]]);
+  assert.deepEqual(barsIn(items, 3, 9, 5).map((b) => b.item.onset_s), [2, 5]);
+  assert.deepEqual(barsIn(items, 3, 9, 0.5).map((b) => b.item.onset_s), [5]); // maxDur too small: 2 missed
+  assert.deepEqual(barsIn(items, 1, 2), []); // an item ending at t0 is out
+  assert.deepEqual(barsIn([], 0, 1), []);
+});

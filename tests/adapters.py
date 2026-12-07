@@ -70,3 +70,33 @@ def sidecar(root, subject, session, task, run=None, volumes=10, tr=1.49):
     name = f"{subject}_{session}_task-{task}" + (f"_run-{run}" if run else "") + "_bold.json"
     text = f'{{"RepetitionTime": {tr}, "dcmmeta_shape": [2, 2, 2, {volumes}]}}'
     return touch(Path(root) / "bids" / subject / session / "func" / name, text)
+
+
+GAME_SEGMENT = re.compile(r"^sub(\d+)-ses(\d+)-run(\d+)$")
+
+
+class GameLike:
+    """Shaped like shinobi: one task label, one segment per run, the video assembled."""
+
+    GROUP_LABEL = "Session"
+
+    @staticmethod
+    def parse_task(task):
+        if task == "game":
+            return "game", "Game"
+        match = GAME_SEGMENT.match(task)
+        return (f"ses-{match[2]}", f"Run {int(match[3])}") if match else None
+
+    @staticmethod
+    def segment_of(subject, session, task, bids_run):
+        return f"{subject.replace('-', '')}-{session.replace('-', '')}-run{bids_run}"
+
+    @staticmethod
+    def group_label(group):
+        return f"Session {int(group[4:])}"
+
+    @staticmethod
+    def stimulus_parts(root, segment):
+        folder = Path(root) / "bids" / "gamelogs"
+        return 30.0, [(folder / f"{segment}_a.mp4", 1.0, 10.0),
+                      (folder / f"{segment}_b.mp4", 15.0, 10.0)]

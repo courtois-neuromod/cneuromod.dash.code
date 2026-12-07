@@ -1,9 +1,11 @@
 """Fetch tasks: the cneuromod.all link, the run list, timeseries, physio, video, nilearn assets.
 
 Everything sits under the standard `cneuromod.all/<dataset>` layout; a dataset's own inputs
-(annotations, ...) are fetched by its adapter's optional `extra_fetch(c)`, which `fetch` calls.
+(annotations, ...) are fetched by its adapter's optional `extra_fetch(c)`, which `fetch` calls
+(with `subject`, `group`, `segment` when it takes them).
 """
 
+import inspect
 from pathlib import Path
 
 from invoke import task
@@ -175,6 +177,10 @@ def fetch_stimuli(c, subject=None, group=None, segment=None, all_=False, strict=
     from cndash.sources.selection import segments_of
 
     dataset = common.adapter(c)
+    if option(dataset, "stimulus_parts") is not None:
+        print("🫧 fetch-stimuli: the video is assembled from parts; the adapter's extra_fetch "
+              "retrieves them.")
+        return
     mb_each = option(dataset, "STIMULUS_MB")
     segments = segments_of(common.selected_runs(c, subject, group, segment))
     refusal = stimuli_guard(segments, group, segment, all_, mb_each)
@@ -262,7 +268,8 @@ def fetch(c, subject=None, group=None, segment=None, source=None, all_=False, st
     fetch_stimuli(c, **selection, all_=all_, strict=strict)
     extra = option(common.adapter(c), "extra_fetch")
     if extra:
-        extra(c)
+        takes_selection = "subject" in inspect.signature(extra).parameters
+        extra(c, **selection) if takes_selection else extra(c)
     fetch_template(c)
     fetch_parcel_labels(c)
 

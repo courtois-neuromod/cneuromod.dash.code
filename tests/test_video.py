@@ -92,3 +92,12 @@ def test_encode_clip_raises_and_leaves_nothing_when_the_duration_is_wrong(sar_cl
     with pytest.raises(RuntimeError, match="expected"):
         encode_clip(sar_clip, tmp_path / "clip.mp4", 0, 4, 1, CLIP_SETTINGS)
     assert list(tmp_path.glob("clip.mp4*")) == []
+
+
+def test_clip_command_without_blur():
+    settings = {"width": 320, "height": 224, "blur_sigma": 0, "fps": 15, "crf": 30,
+                "preset": "medium"}
+    command = clip_command("a.mp4", "b.tmp", 10, 60, 4, settings)
+    assert "gblur" not in command[command.index("-vf") + 1]
+    blurred = clip_command("a.mp4", "b.tmp", 10, 60, 4, {**settings, "blur_sigma": 3})
+    assert "gblur=sigma=3" in blurred[blurred.index("-vf") + 1]

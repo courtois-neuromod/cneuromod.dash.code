@@ -85,3 +85,10 @@ def test_time_scale_and_source_starts_reach_the_index(bundle):
     starts = {s["id"]: s["source_start_s"] for s in index["segments"]}
     assert starts["s01e01a"] == 123.5
     assert all(v == 0.0 for k, v in starts.items() if k != "s01e01a")
+
+
+def test_a_clip_label_replaces_the_adapter_label(bundle):
+    index = build_index(bundle, kind="demo", probe=lambda path: FACTS, adapter=FixtureAdapter,
+                        labels={"s01e01a": "Level 1 to level 4"})
+    labels = {segment["id"]: segment["label"] for segment in index["segments"]}
+    assert labels == {"s01e01a": "Level 1 to level 4", "s02e01a": "s02e01a"}

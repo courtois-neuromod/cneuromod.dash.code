@@ -9,9 +9,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from cndash.bundle.paths import atlas_dir, run_dir, stim_dir
+from cndash.dataset import stimulus_files, stimulus_present
 from cndash.pipeline.counts import Counts, skip_input
 from cndash.sources.cneuromod import dseg_path, h5_path, physio_paths, physio_present
-from cndash.sources.presence import is_present
 
 __all__ = ["Counts", "Settings", "skip_input"]
 
@@ -38,11 +38,16 @@ class Settings:
     smoke: bool = False
 
     def stimulus(self, segment) -> Path:
-        """The segment's source video (may be absent)."""
-        return Path(self.adapter.stimulus_path(self.dataset_root, segment))
+        """The segment's source video (may be absent); the first part of an assembled one."""
+        return stimulus_files(self.adapter, self.dataset_root, segment)[0]
+
+    def stimulus_parts(self, segment):
+        """(duration_s, parts) of an assembled stimulus, None for a single source video."""
+        parts = getattr(self.adapter, "stimulus_parts", None)
+        return parts(self.dataset_root, segment) if parts else None
 
     def has_stimulus(self, segment) -> bool:
-        return is_present(self.stimulus(segment))
+        return stimulus_present(self.adapter, self.dataset_root, segment)
 
 
 def identity(run, run_id):
@@ -132,6 +137,7 @@ def physio_step(settings, runs, ids):
 
 
 def video_step(settings, segments):
+    from cndash.lanes.assemble import assemble_video
     from cndash.lanes.video import encode_video
 
     counts = Counts()
@@ -145,6 +151,12 @@ def video_step(settings, segments):
             skip_input(counts, segment, "video (run `invoke fetch-stimuli --segment ...`)")
         else:
             print(f"   {segment}: encoding video ...")
-            encode_video(settings.stimulus(segment), target, options, smoke_seconds=smoke_seconds)
+            assembled = settings.stimulus_parts(segment)
+            if assembled is None:
+                encode_video(settings.stimulus(segment), target, options,
+                             smoke_seconds=smoke_seconds)
+            else:
+                duration_s, parts = assembled
+                assemble_video(parts, duration_s, target, options, smoke_seconds=smoke_seconds)
             counts.built += 1
     return counts

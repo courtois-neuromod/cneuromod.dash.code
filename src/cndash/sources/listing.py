@@ -6,9 +6,9 @@ Both are regenerated on every call and gitignored. `root` is the dataset root
 
 from pathlib import Path
 
-from cndash.dataset import option
+from cndash.dataset import option, stimulus_present
 from cndash.sources.cneuromod import h5_path, physio_present, read_h5_trs, read_sidecar
-from cndash.sources.presence import is_present, read_tsv, write_tsv
+from cndash.sources.presence import read_tsv, write_tsv
 
 RUNS_COLUMNS = [
     "subject", "session", "segment", "bids_run", "group", "bold_volumes", "repetition_time",
@@ -93,7 +93,7 @@ def availability_rows(runs, root, parcellation, adapter, roots) -> list[dict]:
             "timeseries": lane_status([h5_path(root, r.subject, parcellation) is not None
                                        for r in segment_runs]),
             "physio": lane_status([physio_present(root, r) for r in segment_runs]),
-            "video": "yes" if is_present(adapter.stimulus_path(root, segment)) else "no",
+            "video": "yes" if stimulus_present(adapter, root, segment) else "no",
             "annotations": status(roots, segment) if status else "none",
         })
     return rows

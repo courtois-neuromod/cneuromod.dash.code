@@ -9,12 +9,13 @@ from cndash.dataset import group_of, segment_label
 from cndash.lanes.video import probe as probe_video
 
 
-def _segment_entry(directory: Path, probe, adapter, source_start_s: float = 0.0) -> dict:
+def _segment_entry(directory: Path, probe, adapter, source_start_s: float = 0.0,
+                   label: str | None = None) -> dict:
     facts = probe(directory / "video.mp4")
     segment = directory.name
     entry = {
         "id": segment, "group": group_of(adapter, segment),
-        "label": segment_label(adapter, segment), "video": f"stim/{segment}/video.mp4",
+        "label": label or segment_label(adapter, segment), "video": f"stim/{segment}/video.mp4",
         "duration_s": facts["duration_s"], "width": facts["width"], "height": facts["height"],
         "fps": facts["fps"], "has_audio": facts["has_audio"],
         "source_start_s": float(source_start_s),
@@ -25,9 +26,10 @@ def _segment_entry(directory: Path, probe, adapter, source_start_s: float = 0.0)
     return entry
 
 
-def _segments(bundle: Path, probe, adapter, source_starts: dict) -> list:
+def _segments(bundle: Path, probe, adapter, source_starts: dict, labels: dict) -> list:
     directories = sorted((bundle / "stim").glob("*")) if (bundle / "stim").is_dir() else []
-    return [_segment_entry(d, probe, adapter, source_starts.get(d.name, 0.0))
+    return [_segment_entry(d, probe, adapter, source_starts.get(d.name, 0.0),
+                           labels.get(d.name))
             for d in directories if (d / "video.mp4").is_file()]
 
 
@@ -65,15 +67,16 @@ def _atlas_of(bundle: Path, subject: str) -> str:
 
 
 def build_index(bundle_dir, kind="full", probe=probe_video, time_scale=1,
-                source_starts=None, adapter=None) -> dict:
+                source_starts=None, adapter=None, labels=None) -> dict:
     """The index.json content of the bundle at `bundle_dir`; `probe(path)` reads a video.
 
     `source_starts` maps a segment id to its `source_start_s` (default 0.0). `adapter` (the
     dataset adapter, `cndash.dataset`) names groups and segments; without one, every segment
-    is its own label in group `unknown`.
+    is its own label in group `unknown`. `labels` maps a segment id to a label that replaces
+    the adapter's (a demo clip's `label`, e.g. "Level 1 to level 4").
     """
     bundle = Path(bundle_dir)
-    segments = _segments(bundle, probe, adapter, source_starts or {})
+    segments = _segments(bundle, probe, adapter, source_starts or {}, labels or {})
     runs = _runs(bundle, {s["id"] for s in segments})
     subjects = sorted({run["subject"] for run in runs})
     return {
@@ -85,8 +88,8 @@ def build_index(bundle_dir, kind="full", probe=probe_video, time_scale=1,
 
 
 def write_index(bundle_dir, kind="full", probe=probe_video, time_scale=1,
-                source_starts=None, adapter=None) -> list:
+                source_starts=None, adapter=None, labels=None) -> list:
     """Write index.json, then return the problems of validate_bundle (empty when valid)."""
-    index = build_index(bundle_dir, kind, probe, time_scale, source_starts, adapter)
+    index = build_index(bundle_dir, kind, probe, time_scale, source_starts, adapter, labels)
     write_json(Path(bundle_dir) / "index.json", index)
     return validate_bundle(bundle_dir)

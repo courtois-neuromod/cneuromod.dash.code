@@ -76,3 +76,27 @@ def test_load_adapter_checks_members(tmp_path):
     assert load_adapter("good_adapter", tmp_path).GROUP_LABEL == "G"
     with pytest.raises(TypeError, match="parse_task"):
         load_adapter("bad_adapter", tmp_path)
+
+
+def test_segment_of_makes_one_segment_per_run(tmp_path):
+    from cndash.sources.cneuromod import bids_stem, h5_run_key
+    from tests.adapters import GameLike
+
+    sidecar(tmp_path, "sub-01", "ses-002", "game", run="01")
+    sidecar(tmp_path, "sub-01", "ses-002", "game", run="02")
+    sidecar(tmp_path, "sub-01", "ses-002", "other", run="01")
+    runs = discover_runs(tmp_path, GameLike)
+    assert [(r.segment, r.group, r.task) for r in runs] == [
+        ("sub01-ses002-run01", "ses-002", "game"), ("sub01-ses002-run02", "ses-002", "game")]
+    assert bids_stem(runs[0]) == "sub-01_ses-002_task-game_run-01"
+    assert h5_run_key(runs[0]) == "ses-002/ses-002_task-game_run-1_timeseries"
+    assert run_ids(runs)[runs[0]] == "sub01-ses002-run01"
+    assert segment_label(GameLike, runs[1].segment) == "Run 2"
+    assert select_runs(runs, parse_selection(GameLike, segment="sub01-ses002-run02")) == runs[1:]
+
+
+def test_adapter_needs_a_stimulus_member(tmp_path):
+    (tmp_path / "bare_adapter.py").write_text(
+        "GROUP_LABEL = 'G'\ndef parse_task(t): return None\ndef group_label(g): return g\n")
+    with pytest.raises(TypeError, match="stimulus_path or stimulus_parts"):
+        load_adapter("bare_adapter", tmp_path)

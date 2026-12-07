@@ -27,8 +27,9 @@ def _print_pinned_starts(settings, starts):
     print("start_s of each clip (paste into demo.clips of invoke.yaml once reviewed):")
     for entry in settings.clips:
         if entry["segment"] in starts:
+            label = f", label: {entry['label']!r}" if "label" in entry else ""
             print(f"    - {{segment: {entry['segment']}, "
-                  f"start_s: {starts[entry['segment']]:g}}}")
+                  f"start_s: {starts[entry['segment']]:g}{label}}}")
 
 
 @task(help={
@@ -57,8 +58,9 @@ def run_demo(c, strict=False, bundle=None, demo=None):
     print(f"✅ {counts.line('run-demo')}")
     if not counts.built:
         sys.exit(1 if strict and counts.skipped else 0)
+    labels = {entry["segment"]: entry["label"] for entry in settings.clips if "label" in entry}
     write_index(settings.demo_dir, kind="demo", time_scale=settings.time_scale,
-                source_starts=counts.starts, adapter=common.adapter(c))
+                source_starts=counts.starts, adapter=common.adapter(c), labels=labels)
     problems = check_demo(settings.demo_dir, common.demo_cfg(c))
     for problem in problems:
         print(f"PROBLEM: {problem}")

@@ -42,6 +42,13 @@ names carry it. Physprep event files are `_desc-physio_events.tsv` (Friends) or 
 (movie10); movie10's quality json has no run entity. `cneuromod.physio_relpaths_of` picks the
 name listed in the tree.
 
+A segment is the task label unless the adapter has `segment_of` (shinobi: every run is
+`task-shinobi` and shows its own gameplay, so each run is its segment, `sub01-ses002-run01`);
+`Run.task` then keeps the task label for the BIDS, h5 and physprep names
+(`cneuromod.task_label`). An adapter with `stimulus_parts` instead of `stimulus_path` has its
+video assembled (`lanes/assemble.py`: each part stretched to its interval, black in between,
+silent, frame-exact boundaries); `fetch-stimuli` then leaves the parts to `extra_fetch`.
+
 ## Player
 
 `src/cndash/player/assets/` is vanilla ES modules, no framework, no build step, no third-party request (the
@@ -59,7 +66,9 @@ and a click on it seeks to when the clicked text is said.
 The video lane draws three annotation tracks over the picture, as DOM overlays sized to the
 displayed frame: the active sentence as a karaoke subtitle, the active scene as a chip (top left), and a
 `CUT` badge plus frame outline that fades over 0.5 real seconds after each shot cut (`flashAt`,
-a function of t only, so a paused frame shows the same state). `video_events` (default
+a function of t only, so a paused frame shows the same state). `video_events.flash` may also be
+a list `[{track, text}]`: one badge per track (its text, its colour, stacked top right), the
+outline in the colour of the freshest flash; an interval track flashes at its onsets. `video_events` (default
 `{"subtitle": "speech", "label": "scenes", "flash": "shots"}`) maps each role to a track id;
 tracks are filtered by `tracks` first, and an overlay takes its row's colour in the parcel lane
 (`trackColor` in `timeline.js`). The subtitle is one `<span class="word">` per word, filled
@@ -76,7 +85,14 @@ first use; only the view on screen is painted. A parcel with a null `surface.cen
 `brainsprite.js` is copied from the pinned package at build time (`brainsprite.min.js` when the
 package has no unminified copy, as from `a9b4331` on), never committed in `assets/`. The video is
 the master clock; each lane is `{element, load(ctx), draw(t), unload()}` and `draw` gets bundle
-seconds only. Lanes come from a registry in `main.js`: the four built-in ones, then `config.extra_lanes` (`[{id, module, column}]`), modules of `js/lanes/` that `build_player` copies from the dataset's `player/lanes/` and that export `createLane()`; no dataset uses one yet. A segment may have no `events` (movie10): the video plays without overlays and the parcel lane has no event rows. `window.player = {state, lanes, t()}` is a debug hook for scripted checks.
+seconds only. Lanes come from a registry in `main.js`: the built-in ones, then `config.extra_lanes` (`[{id, module, column}]`), modules of `js/lanes/` that `build_player` copies from the dataset's `player/lanes/` and that export `createLane()`; no dataset uses one yet. The built-in `buttons` lane (off unless `config.lanes.buttons`) draws the interval tracks of
+`config.button_tracks` as a horizontal piano roll in the same window and cursor as the physio and
+parcel lanes (`barsIn` in `timeline.js`): one row per button, the part already played brighter,
+a key cap lit while the button is held; those tracks are left out of the parcel lane's rows and
+of the video lane's colour ranks. `config.demo_notice` replaces the demo banner text
+(`{time_scale}` is substituted); a demo with `demo.video.blur_sigma: 0` is not blurred, and a
+`demo.clips` entry may carry a `label` that replaces the segment label in the demo index.
+A segment may have no `events` (movie10): the video plays without overlays and the parcel lane has no event rows. `window.player = {state, lanes, t()}` is a debug hook for scripted checks.
 
 ## Bundle format
 

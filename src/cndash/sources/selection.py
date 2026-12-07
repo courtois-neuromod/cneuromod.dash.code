@@ -21,10 +21,11 @@ SUBJECT_LABEL = re.compile(r"^(?:sub-)?(\w+)$")
 class Run:
     subject: str
     session: str
-    segment: str  # the BIDS task label, e.g. s01e02a or life01
+    segment: str  # the task label (s01e02a, life01), or the adapter's `segment_of`
     group: str  # e.g. s01 or life
     bold_json: Path
     bids_run: str | None = None  # the BIDS run entity (`01` of `_run-01`), when present
+    task: str | None = None  # the BIDS task label (None: the segment is the task)
 
 
 @dataclass(frozen=True)
@@ -36,18 +37,35 @@ class Selection:
     segments: frozenset[str] | None = None  # prefixes: s01e02 matches s01e02a and s01e02b
 
 
+def _run_of(match, sidecar_path, adapter) -> Run | None:
+    """The Run of a sidecar name, or None when the adapter does not know its task.
+
+    With the adapter's optional `segment_of(subject, session, task, bids_run)`, a segment is
+    not the task label (shinobi: one segment per run); `parse_task` then reads the segment.
+    """
+    task = match["task"]
+    if adapter.parse_task(task) is None:
+        return None
+    segment_of = getattr(adapter, "segment_of", None)
+    segment = segment_of(match["subject"], match["session"], task, match["run"]) \
+        if segment_of else task
+    parsed = adapter.parse_task(segment)
+    if parsed is None:
+        return None
+    return Run(subject=match["subject"], session=match["session"], segment=segment,
+               group=parsed[0], bold_json=sidecar_path, bids_run=match["run"],
+               task=task if segment != task else None)
+
+
 def discover_runs(root: Path, adapter, groups=None) -> list[Run]:
     """List runs from BIDS sidecar file names, restricted to `groups` (all when None)."""
     wanted = None if groups is None else set(groups)
     runs = []
     for sidecar_path in Path(root).glob(SIDECAR_GLOB):
         match = SIDECAR_NAME.match(sidecar_path.name)
-        parsed = adapter.parse_task(match["task"]) if match else None
-        if parsed is None or (wanted is not None and parsed[0] not in wanted):
-            continue
-        runs.append(Run(subject=match["subject"], session=match["session"],
-                        segment=match["task"], group=parsed[0], bold_json=sidecar_path,
-                        bids_run=match["run"]))
+        run = _run_of(match, sidecar_path, adapter) if match else None
+        if run is not None and (wanted is None or run.group in wanted):
+            runs.append(run)
     return sorted(runs, key=run_order)
 
 

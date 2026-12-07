@@ -114,3 +114,17 @@ def test_remove_symlink_never_follows_and_real_dir_needs_clone_flag(tmp_path):
     with pytest.raises(RuntimeError, match="not a symlink"):
         remove_link_or_tree(target)
     assert remove_link_or_tree(target, is_clone=True) == "removed" and not target.exists()
+
+
+def test_assembled_stimulus_present_only_with_every_part(tmp_path):
+    from cndash.dataset import stimulus_files, stimulus_present
+    from tests.adapters import GameLike
+
+    segment = "sub01-ses002-run01"
+    files = stimulus_files(GameLike, tmp_path, segment)
+    assert [f.name for f in files] == [f"{segment}_a.mp4", f"{segment}_b.mp4"]
+    assert not stimulus_present(GameLike, tmp_path, segment)
+    touch(files[0], "x")
+    assert not stimulus_present(GameLike, tmp_path, segment)
+    touch(files[1], "x")
+    assert stimulus_present(GameLike, tmp_path, segment)
