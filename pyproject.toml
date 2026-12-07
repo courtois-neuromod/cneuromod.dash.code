@@ -7,7 +7,7 @@ license = "MIT"
 dependencies = [
     "airoh[datalad]>=0.6.0",
     "invoke",
-    "brainsprite @ git+https://github.com/brainsprite/brainsprite@7ea4e7762cba128b2bbc12098953cdd12583c486",
+    "brainsprite @ git+https://github.com/brainsprite/brainsprite@d7369123e6c1bf17287abec6a8f430600874609a",
     "nibabel",
     "numpy",
     "pillow",

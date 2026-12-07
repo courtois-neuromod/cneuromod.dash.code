@@ -82,6 +82,9 @@ sprite) and the three-panel volume. `config.brain.default_view` is `"surface"`; 
 a `surface` block offers the volume only. Each view has its own parcel painter and viewer, made on
 first use; only the view on screen is painted. A parcel with a null `surface.centers` entry
 (subcortex, cerebellum) is flagged in the readout.
+The selected parcel (`state.parcel`, not the one under the crosshair) is outlined in both views
+(brainsprite's `outlineHighlight`, drawn by `parcels.drawOutline`; style `config.brain.outline`
+`{color, width}`, null: no outline); a parcel off the surface has no outline there.
 `brainsprite.js` is copied from the pinned package at build time (`brainsprite.min.js` when the
 package has no unminified copy, as from `a9b4331` on), never committed in `assets/`. The video is
 the master clock; each lane is `{element, load(ctx), draw(t), unload()}` and `draw` gets bundle

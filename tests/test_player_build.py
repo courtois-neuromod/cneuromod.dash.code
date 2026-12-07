@@ -33,6 +33,11 @@ def test_build(src, tmp_path):
     assert not (out.parent / "player.tmp").exists()
 
 
+def test_packaged_viewer_draws_outlines():
+    # A brainsprite pin whose min.js was not rebuilt would ship a viewer without outlines.
+    assert "drawOutline" in brainsprite_js_path().read_text()
+
+
 def test_overrides_and_rebuild(src, tmp_path):
     out = tmp_path / "player"
     build_player(src, out, bundle_url="b/")

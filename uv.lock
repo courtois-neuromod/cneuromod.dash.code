@@ -118,8 +118,8 @@ wheels = [
 
 [[package]]
 name = "brainsprite"
-version = "0.15.2.dev32+g7ea4e7762"
-source = { git = "https://github.com/brainsprite/brainsprite?rev=7ea4e7762cba128b2bbc12098953cdd12583c486#7ea4e7762cba128b2bbc12098953cdd12583c486" }
+version = "0.15.2.dev35+gd7369123e"
+source = { git = "https://github.com/brainsprite/brainsprite?rev=d7369123e6c1bf17287abec6a8f430600874609a#d7369123e6c1bf17287abec6a8f430600874609a" }
 dependencies = [
     { name = "nilearn", extra = ["plotting"] },
     { name = "tempita" },
@@ -439,7 +439,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "airoh", extras = ["datalad"], specifier = ">=0.6.0" },
-    { name = "brainsprite", git = "https://github.com/brainsprite/brainsprite?rev=7ea4e7762cba128b2bbc12098953cdd12583c486" },
+    { name = "brainsprite", git = "https://github.com/brainsprite/brainsprite?rev=d7369123e6c1bf17287abec6a8f430600874609a" },
     { name = "h5py", specifier = ">=3.16.0" },
     { name = "invoke" },
     { name = "matplotlib", specifier = ">=3.11" },
