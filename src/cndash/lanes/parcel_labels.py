@@ -92,13 +92,15 @@ TEMPLATE_NAME = "tpl-MNI152NLin2009cAsym_res-01_T1w.nii.gz"
 def fetch_template(data_dir):
     """Fetch (or reuse the cached) 1 mm MNI152NLin2009cAsym T1 (TemplateFlow); return its path.
 
-    TemplateFlow reads TEMPLATEFLOW_HOME when imported, so it is set to `data_dir` first.
+    TemplateFlow reads TEMPLATEFLOW_HOME when imported, so it is set first, to a `templateflow/`
+    folder of its own: TemplateFlow lays out its file index only in a home that does not exist
+    yet, and `data_dir` may already hold nilearn's cache.
     """
     import os
 
-    data_dir = Path(data_dir).resolve()
-    data_dir.mkdir(parents=True, exist_ok=True)
-    os.environ["TEMPLATEFLOW_HOME"] = str(data_dir)
+    home = Path(data_dir).resolve() / "templateflow"
+    home.parent.mkdir(parents=True, exist_ok=True)
+    os.environ["TEMPLATEFLOW_HOME"] = str(home)
     from templateflow import api
 
     path = api.get("MNI152NLin2009cAsym", resolution=1, desc=None, suffix="T1w",
