@@ -67,3 +67,13 @@ def test_clean_events_removes_every_run_events_output(tmp_path):
         (stim / name).write_text("x")
     assert clean_events(tmp_path, ["life01"]) == 1
     assert sorted(p.name for p in stim.iterdir()) == ["video.mp4"]
+
+
+def test_gaze_model_row_count_checked(tmp_path):
+    import pytest
+
+    table = tmp_path / "gaze.tsv"
+    table.write_text("h\tw\tp\n1\t1\t1\n1\t1\t1\n")
+    build_gaze_model(table, tmp_path, 2.0, 10, 10, 3)  # off by one is tolerated
+    with pytest.raises(ValueError, match="rows but the video has"):
+        build_gaze_model(table, tmp_path, 2.0, 10, 10, 5)

@@ -17,7 +17,6 @@ RUNS_COLUMNS = [
 AVAILABILITY_COLUMNS = [
     "segment", "group", "n_runs", "timeseries", "physio", "video", "annotations",
 ]
-NOT_CHECKED = "unknown"
 ROW_KEY = ("subject", "session", "segment", "bids_run")
 
 

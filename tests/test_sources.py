@@ -87,3 +87,30 @@ def test_stimuli_guard():
     assert "Refusing" in stimuli_guard(["a", "b"], None, None, False, FriendsLike.STIMULUS_MB)
     assert stimuli_guard(["a"], "s01", None, False, 580) is None
     assert stimuli_guard(["a"], None, None, True, 580) is None
+
+
+def test_split_pending_and_classify(tmp_path):
+    from cndash.sources.presence import classify_attempts, split_pending
+
+    touch(tmp_path / "here.h5")
+    present, to_attempt, skipped = split_pending(tmp_path, ["here.h5", "known.h5", "new.h5"],
+                                                 {"known.h5"})
+    assert (present, to_attempt, skipped) == (["here.h5"], ["new.h5"], ["known.h5"])
+    touch(tmp_path / "new.h5")
+    assert classify_attempts(tmp_path, ["new.h5", "gone.h5"]) == ({"new.h5"}, {"gone.h5"})
+
+
+def test_remove_symlink_never_follows_and_real_dir_needs_clone_flag(tmp_path):
+    import pytest
+
+    from cndash.sources.presence import remove_link_or_tree
+
+    target = tmp_path / "shared"
+    touch(target / "keep.txt")
+    link = tmp_path / "link"
+    link.symlink_to(target)
+    assert remove_link_or_tree(link) == "unlinked" and (target / "keep.txt").is_file()
+    assert remove_link_or_tree(link) == "absent"
+    with pytest.raises(RuntimeError, match="not a symlink"):
+        remove_link_or_tree(target)
+    assert remove_link_or_tree(target, is_clone=True) == "removed" and not target.exists()
