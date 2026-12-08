@@ -183,6 +183,8 @@ export function createVideoLane() {
       roles = pickRoles(ev, c.config);
       flashes = pickFlashes(ev, c.config);
       badgesEl.replaceChildren(...flashes.map((f) => f.el));
+      const events = c.config.video_events || {};
+      subtitleEl.classList.toggle("top", events.subtitle_position === "top");
       for (const [role, el] of [["subtitle", subtitleEl], ["label", sceneEl]]) {
         if (roles[role]) el.style.setProperty("--track-color", roles[role].color);
       }

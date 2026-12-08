@@ -69,7 +69,8 @@ displayed frame: the active sentence as a karaoke subtitle, the active scene as 
 a function of t only, so a paused frame shows the same state). `video_events.flash` may also be
 a list `[{track, text}]`: one badge per track (its text, its colour, stacked top right), the
 outline in the colour of the freshest flash; an interval track flashes at its onsets. `video_events` (default
-`{"subtitle": "speech", "label": "scenes", "flash": "shots"}`) maps each role to a track id;
+`{"subtitle": "speech", "label": "scenes", "flash": "shots"}`) maps each role to a track id
+(`subtitle_position: "top"` moves the subtitle up, below a game's score bar; default bottom);
 tracks are filtered by `tracks` first, and an overlay takes its row's colour in the parcel lane
 (`trackColor` in `timeline.js`). The subtitle is one `<span class="word">` per word, filled
 left to right in that colour as the word is said (`--fill` on a `background-clip: text`
