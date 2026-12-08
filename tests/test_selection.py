@@ -100,3 +100,16 @@ def test_adapter_needs_a_stimulus_member(tmp_path):
         "GROUP_LABEL = 'G'\ndef parse_task(t): return None\ndef group_label(g): return g\n")
     with pytest.raises(TypeError, match="stimulus_path or stimulus_parts"):
         load_adapter("bare_adapter", tmp_path)
+
+
+def test_part_mag_sidecar_is_the_run_phase_and_dup_are_not(tmp_path):
+    from tests.adapters import GameLike
+
+    func = tmp_path / "bids" / "sub-01" / "ses-001" / "func"
+    stem = "sub-01_ses-001_task-game_run-01"
+    for suffix in ("_part-mag_bold.json", "_part-phase_bold.json",
+                   "_part-mag_bold__dup-01.json", "_part-phase_bold__dup-01.json"):
+        touch(func / f"{stem}{suffix}", '{"RepetitionTime": 1.49, "dcmmeta_shape": [2, 2, 2, 9]}')
+    runs = discover_runs(tmp_path, GameLike)
+    assert [(r.segment, r.bids_run, r.bold_json.name) for r in runs] == [
+        ("sub01-ses001-run01", "01", f"{stem}_part-mag_bold.json")]

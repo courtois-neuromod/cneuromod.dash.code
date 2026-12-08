@@ -10,9 +10,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 SIDECAR_GLOB = "bids/sub-*/ses-*/func/sub-*_ses-*_task-*_bold.json"
+# `_part-mag` (mario: magnitude and phase reconstructions) is the BOLD run; `_part-phase` and
+# the `__dup-NN` sidecars of a restarted run do not match.
 SIDECAR_NAME = re.compile(
     r"^(?P<subject>sub-[^_]+)_(?P<session>ses-[^_]+)_task-(?P<task>[^_]+)"
-    r"(?:_run-(?P<run>[^_]+))?_bold\.json$"
+    r"(?:_run-(?P<run>[^_]+))?(?:_part-mag)?_bold\.json$"
 )
 SUBJECT_LABEL = re.compile(r"^(?:sub-)?(\w+)$")
 
