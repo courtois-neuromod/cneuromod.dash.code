@@ -128,3 +128,11 @@ def test_assembled_stimulus_present_only_with_every_part(tmp_path):
     assert not stimulus_present(GameLike, tmp_path, segment)
     touch(files[1], "x")
     assert stimulus_present(GameLike, tmp_path, segment)
+
+
+def test_has_physprep_is_the_subdataset_mount_point(tmp_path):
+    from cndash.tasks.fetch import has_physprep
+
+    assert not has_physprep(tmp_path)  # e.g. mariostars: no physiology at all
+    (tmp_path / "physprep").mkdir()  # uninstalled subdataset: an empty mount point
+    assert has_physprep(tmp_path)

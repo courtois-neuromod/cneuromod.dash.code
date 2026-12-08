@@ -122,14 +122,24 @@ def fetch_timeseries(c, subject=None, group=None, segment=None, strict=False):
             print(f"   h5 not present for {', '.join(absent)}: h5_trs left empty.")
 
 
+def has_physprep(dataset_root) -> bool:
+    """True if the dataset has a physprep subdataset (installed or not: its mount point exists).
+
+    cneuromod.all keeps an empty directory for every uninstalled subdataset, so a dataset
+    without the directory has no physiology at all.
+    """
+    return (Path(dataset_root) / "physprep").is_dir()
+
+
 @task(help={**SELECTION_HELP, "strict": "Fail if <dataset>/physprep cannot be installed."})
 def fetch_physprep(c, subject=None, group=None, segment=None, strict=False):
     """
     Retrieve the physio files (preproc physio and events) of the selected runs.
 
     Installs <dataset>/physprep (no content), then gets explicit paths for the selected runs
-    only. A run with no physprep files is reported as "no physio", not as a failure. Content
-    retrieval warns and skips on failure (exit 0) and is remembered.
+    only. A run with no physprep files is reported as "no physio", not as a failure; so is
+    every run of a dataset with no physprep subdataset at all (e.g. mariostars), even with
+    `--strict`. Content retrieval warns and skips on failure (exit 0) and is remembered.
     """
     from airoh.datalad import load_known_failures, save_known_failures
 
@@ -137,6 +147,10 @@ def fetch_physprep(c, subject=None, group=None, segment=None, strict=False):
 
     root, name = common.cneuromod_dir(c), common.dataset_name(c)
     runs = common.selected_runs(c, subject, group, segment)
+    if not has_physprep(common.dataset_root(c)):
+        print(f"📥 Physio for {len(runs)} run(s): {name} has no physprep subdataset, "
+              f"0 with physio, {len(runs)} no physio")
+        return
     common.install_subdataset_once(f"{name}/physprep", root, strict=strict)
 
     failures = load_known_failures(common.source_dir(c))
