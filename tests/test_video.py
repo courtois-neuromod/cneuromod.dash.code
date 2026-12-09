@@ -101,3 +101,27 @@ def test_clip_command_without_blur():
     assert "gblur" not in command[command.index("-vf") + 1]
     blurred = clip_command("a.mp4", "b.tmp", 10, 60, 4, {**settings, "blur_sigma": 3})
     assert "gblur=sigma=3" in blurred[blurred.index("-vf") + 1]
+
+
+def test_clip_command_pad_keeps_the_aspect_ratio_and_blurs_before_the_bars():
+    command = clip_command("a.mp4", "b.tmp", 10, 60, 4, {**CLIP_SETTINGS, "pad": True})
+    assert command[command.index("-vf") + 1] == (
+        "setpts=PTS/4,fps=10,scale=96:72:force_original_aspect_ratio=decrease"
+        ":force_divisible_by=2,setsar=1,gblur=sigma=2,pad=96:72:(ow-iw)/2:(oh-ih)/2:black")
+
+
+@needs_ffmpeg
+def test_encode_clip_pads_a_narrower_source(sar_clip, tmp_path):
+    """A 4:3 video in a 16:9 frame: right size, black bars left and right. As in a demo, the
+    clip is cut from the square-pixel bundle video (640x480), not from the SAR 8:9 source."""
+    bundle_video, out = tmp_path / "video.mp4", tmp_path / "clip.mp4"
+    encode_video(sar_clip, bundle_video, {"preset": "ultrafast"})
+    settings = {**CLIP_SETTINGS, "width": 128, "height": 72, "blur_sigma": 0, "pad": True}
+    encode_clip(bundle_video, out, 0.5, 1.5, 3, settings)
+    assert (probe(out)["width"], probe(out)["height"]) == (128, 72)
+    gray = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(out), "-frames:v", "1",
+                           "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+                          check=True, capture_output=True).stdout
+    rows = [gray[k * 128:(k + 1) * 128] for k in range(72)]
+    assert max(max(row[:12]) for row in rows) < 24 and max(max(row[-12:]) for row in rows) < 24
+    assert max(max(row[24:104]) for row in rows) > 60

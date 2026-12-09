@@ -100,13 +100,23 @@ def clip_command(src, dst, start_s, duration_s, time_scale, settings) -> list:
     `-ss` and `-t` come before `-i` (input seeking, so the clip starts on the requested
     frame). The picture is sped up by `time_scale`, put on a constant `fps`, scaled to
     `width` x `height` and blurred (not when `blur_sigma` is 0: a game shown sharp); the audio
-    is dropped (`-an`). `settings` holds width, height, blur_sigma, fps, crf and preset.
+    is dropped (`-an`). With `pad: true` the picture keeps its aspect ratio, fits inside
+    `width` x `height` and is centred on black (a 4:3 video in a 16:9 demo: bars on the sides,
+    not stretched; the blur comes before the bars, so their edges stay sharp; `src` has square
+    pixels, as every bundle video does). `settings` holds
+    width, height, blur_sigma, fps, crf, preset and optionally pad.
     """
-    fps = settings["fps"]
-    filters = (f"setpts=PTS/{time_scale},fps={fps},scale={settings['width']}:{settings['height']},"
-               "setsar=1")
+    fps, width, height = settings["fps"], settings["width"], settings["height"]
+    filters = f"setpts=PTS/{time_scale},fps={fps},"
+    if settings.get("pad"):
+        filters += (f"scale={width}:{height}:force_original_aspect_ratio=decrease"
+                    ":force_divisible_by=2,setsar=1")
+    else:
+        filters += f"scale={width}:{height},setsar=1"
     if settings["blur_sigma"]:
         filters += f",gblur=sigma={settings['blur_sigma']}"
+    if settings.get("pad"):
+        filters += f",pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:black"
     return ["ffmpeg", "-y", "-loglevel", "error", "-ss", str(start_s), "-t", str(duration_s),
             "-i", str(src), "-an", "-map", "0:v:0", "-vf", filters,
             "-c:v", "libx264", "-preset", str(settings["preset"]), "-crf", str(settings["crf"]),

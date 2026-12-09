@@ -94,7 +94,9 @@ seconds only. Lanes come from a registry in `main.js`: the built-in ones, then `
 parcel lanes (`barsIn` in `timeline.js`): one row per button, the part already played brighter,
 a key cap lit while the button is held; those tracks are left out of the parcel lane's rows and
 of the video lane's colour ranks. `config.demo_notice` replaces the demo banner text
-(`{time_scale}` is substituted); a demo with `demo.video.blur_sigma: 0` is not blurred, and a
+(`{time_scale}` is substituted); a demo with `demo.video.blur_sigma: 0` is not blurred, one with
+`demo.video.pad: true` keeps each clip's aspect ratio inside `width` x `height` (black bars;
+ood mixes 4:3 and 16:9 sources), and a
 `demo.clips` entry may carry a `label` that replaces the segment label in the demo index.
 A segment may have no `events` (movie10): the video plays without overlays and the parcel lane has no event rows. `window.player = {state, lanes, t()}` is a debug hook for scripted checks.
 
