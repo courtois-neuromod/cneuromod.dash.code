@@ -22,11 +22,22 @@ def _fps(rate: str) -> float:
         return 0.0
 
 
+def _tag_seconds(stream) -> float | None:
+    """The Matroska per-stream `DURATION` tag ('00:10:35.074000000') in seconds, or None."""
+    tag = (stream.get("tags") or {}).get("DURATION")
+    if not tag:
+        return None
+    hours, minutes, seconds = tag.split(":")
+    return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+
+
 def probe(path) -> dict:
     """Facts of a video file via ffprobe.
 
     Returns duration_s and start_s (container), video_duration_s (video stream only: the
-    container is longer when AAC padding lengthens the audio), coded width and height,
+    container is longer when AAC padding lengthens the audio; an mkv has no stream duration,
+    so its `DURATION` tag is read, and the container duration only when both are absent),
+    coded width and height,
     sample_aspect_ratio ("1:1" when absent), fps, n_frames (nb_frames, else
     round(duration * fps)) and has_audio.
     """
@@ -39,7 +50,7 @@ def probe(path) -> dict:
     n_frames = int(video["nb_frames"]) if video.get("nb_frames") else round(duration * fps)
     return {
         "duration_s": duration,
-        "video_duration_s": float(video.get("duration") or duration),
+        "video_duration_s": float(video.get("duration") or _tag_seconds(video) or duration),
         "start_s": float(info["format"].get("start_time", 0.0)),
         "width": int(video["width"]),
         "height": int(video["height"]),

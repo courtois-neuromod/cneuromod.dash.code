@@ -3,7 +3,14 @@ import subprocess
 
 import pytest
 
-from cndash.lanes.video import clip_command, encode_clip, encode_command, encode_video, probe
+from cndash.lanes.video import (
+    _tag_seconds,
+    clip_command,
+    encode_clip,
+    encode_command,
+    encode_video,
+    probe,
+)
 
 needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg absent")
 
@@ -125,3 +132,21 @@ def test_encode_clip_pads_a_narrower_source(sar_clip, tmp_path):
     rows = [gray[k * 128:(k + 1) * 128] for k in range(72)]
     assert max(max(row[:12]) for row in rows) < 24 and max(max(row[-12:]) for row in rows) < 24
     assert max(max(row[24:104]) for row in rows) > 60
+
+
+def test_tag_seconds_reads_the_matroska_duration():
+    assert _tag_seconds({"tags": {"DURATION": "00:10:35.074000000"}}) == pytest.approx(635.074)
+    assert _tag_seconds({}) is None
+
+
+@needs_ffmpeg
+def test_probe_mkv_video_duration_ignores_a_longer_audio(tmp_path):
+    """ood's mononoke2: the mkv video ends 13 ms before its audio, which sets the container."""
+    clip = tmp_path / "src.mkv"
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
+         "testsrc=duration=2:size=64x48:rate=25", "-f", "lavfi", "-i", "sine=duration=2.5",
+         "-c:v", "libx264", "-c:a", "aac", str(clip)], check=True)
+    facts = probe(clip)
+    assert facts["duration_s"] > 2.4
+    assert facts["video_duration_s"] == pytest.approx(2.0, abs=0.05)
